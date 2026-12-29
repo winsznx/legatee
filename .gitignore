@@ -10,3 +10,6 @@ data/raw/
 CLAUDE.md
 AGENTS.md
 .claude/
+.swc/
+next-env.d.ts
+*.tsbuildinfo
