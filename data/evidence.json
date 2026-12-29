@@ -1,0 +1,80 @@
+{
+  "schedule": {
+    "fetchedFrom": "vercel function, iad1",
+    "snapshots": [
+      {
+        "provider": "openai",
+        "url": "https://developers.openai.com/api/docs/deprecations.md",
+        "fetchedAt": "2026-12-29T23:18:24.020Z",
+        "sha256": "d9477b42ab042273cd0858d244334b8bbff9ad12f014c39b851a16bd45346573",
+        "bytes": 72825,
+        "entries": 219
+      },
+      {
+        "provider": "anthropic",
+        "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations.md",
+        "fetchedAt": "2026-12-29T23:18:24.052Z",
+        "sha256": "4a5b122a9ea5b3587fa1dd1af34bdeb5ef9741c3aa0aaa10249f3fd7bfcd53b3",
+        "bytes": 14890,
+        "entries": 42
+      },
+      {
+        "provider": "google",
+        "url": "https://ai.google.dev/gemini-api/docs/deprecations.md.txt",
+        "fetchedAt": "2026-12-29T23:18:24.315Z",
+        "sha256": "1db4a9fb4760ae9837f877a9809f662ff4fdfecb437006cae4b18eaf2f7ba439",
+        "bytes": 29585,
+        "entries": 103
+      }
+    ]
+  },
+  "durability": {
+    "runId": "wrun_41MB21J3RT0GWH1AWYHPH9DZA2",
+    "steps": [
+      {
+        "step": "first",
+        "at": "2026-12-29T23:18:28.014Z",
+        "deployment": "dpl_3nC7eRyhFobCpL4LWu48SKFfXnNM"
+      },
+      {
+        "step": "second",
+        "at": "2026-12-29T23:18:28.115Z",
+        "deployment": "dpl_3nC7eRyhFobCpL4LWu48SKFfXnNM"
+      },
+      {
+        "step": "third",
+        "at": "2026-12-29T23:20:28.795Z",
+        "deployment": "dpl_3nC7eRyhFobCpL4LWu48SKFfXnNM"
+      }
+    ],
+    "redeployedWhileSleeping": true
+  },
+  "sandboxScan": {
+    "repo": "pengfeng/ask.py",
+    "commit": "2d533fdde08ff38905057dc0ae0831943341a223",
+    "modelIds": 7,
+    "matchesLocalScan": true,
+    "createMs": 202,
+    "cloneMs": 472,
+    "scanMs": 112,
+    "activeCpuMs": 1248
+  },
+  "standInData": {
+    "label": "Stand-in",
+    "dataset": "PolyAI/banking77",
+    "licence": "CC-BY-4.0",
+    "split": {
+      "train": 10003,
+      "test": 3080,
+      "labels": 77,
+      "heldout": 300,
+      "heldout_labels": 77,
+      "train_unique": 9972,
+      "near_duplicates_removed": 68,
+      "picked": 1200,
+      "picked_labels": 77,
+      "heldout_sha256": "c95ee7c9882114e8f09edaabbcc905523c23565170a9cc7a7f98382eab6ebb36",
+      "leaked": 0
+    }
+  }
+}
