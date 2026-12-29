@@ -1,0 +1,8 @@
+internal/
+gate/
+tests/
+heir-host/
+.git
+.env*
+node_modules
+data/raw/
