@@ -1,5 +1,351 @@
+import type { BaselineKind, LabelKind, StatusKind, VerdictKind } from "@/lib/schemas/status";
+
+const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
+
 export const site = {
   name: "Legatee",
   description:
     "Legatee finds every model your code calls that is about to be shut down, proves a successor on your own prompts, and trains an heir for the fine-tune that has none.",
+  nav: {
+    heir: "Heir",
+    cases: "Cases",
+    scan: "Scan",
+    schedule: "Schedule",
+    docs: "Docs",
+    connect: "Connect",
+  },
+} as const;
+
+export const statusWords: Record<StatusKind, string> = {
+  retired: "Retired",
+  rerouted: "Rerouted",
+  dying: "Dying",
+  fine: "Fine",
+  no_successor: "No successor",
+  unknown: "Unknown ID",
+};
+
+export const dyingOn = (date: string) => `Dying ${date}`;
+
+export const verdictWords: Record<VerdictKind, string> = {
+  holds: "Holds",
+  changed: "Changed",
+  broken: "Broken",
+  disputed: "Disputed",
+  not_run: "Not run",
+};
+
+export const baselineWords: Record<BaselineKind, string> = {
+  paired: "Paired",
+  recorded: "Recorded",
+  none: "No baseline",
+};
+
+export const labelWords: Record<LabelKind, string> = {
+  stand_in: "Stand-in",
+  generated: "Generated",
+  recorded: "Recorded",
+  replayed: "Replayed run",
+};
+
+export const home = {
+  title: "Home",
+  hero: {
+    label: "For teams with a fine-tuned model",
+    claim: "Your fine-tune dies on January 14. You can't retrain it.",
+    line: "Legatee records what it knows while it still answers, trains an heir, and proves it on rows the heir never saw.",
+    openHeir: "Open the heir case",
+    scan: "Scan a repo",
+    noSignUp: "No sign-up.",
+    result: (matched: number, total: number) =>
+      `Heir matched the old model on ${matched} of ${total} held-out rows. ${plural(total - matched, "miss", "misses")}, all listed.`,
+  },
+  testament: {
+    label: "Before the date",
+    claim: "Ask it everything while it still answers.",
+    line: "Held-out rows go to the old model one last time. Its answers are saved in your repo.",
+  },
+  heir: {
+    label: "The successor",
+    claim: "A model you own, trained on your rows.",
+    line: (trainer: string) => `Trained on ${trainer}, served behind the same API shape, compared row by row.`,
+  },
+  inventory: {
+    label: "The rest of the repo",
+    claim: "Every model ID, with its date.",
+    line: "Retired, rerouted, dying on a date, or fine. Read from each provider's live schedule.",
+  },
+  reroute: {
+    label: "No error, different model",
+    claim: "You asked for one model. Another one answered.",
+    line: "Legatee reads the model field on the live response and tells you which model really answered.",
+  },
+  pullRequest: {
+    label: "What you get",
+    claim: "A pull request with the evidence in it.",
+    line: "The new ID, the parameters the new model rejects, the prompts that had to change, and the old answers kept as your baseline.",
+    scan: "Scan a repo",
+    docs: "Read the docs",
+  },
+} as const;
+
+export const scan = {
+  title: "Scan a repo",
+  placeholder: "https://github.com/owner/repo",
+  submit: "Scan",
+  note: "Reads the repo. Runs nothing in it. Costs no model calls.",
+  steps: {
+    cloned: (repo: string, commit: string, read: number, skipped: number) =>
+      `Cloned ${repo} at ${commit}. ${plural(read, "file")} read, ${skipped} skipped.`,
+    found: (ids: number, files: number) => `Found ${plural(ids, "model ID")} in ${plural(files, "file")}.`,
+    schedules: (fetchedAt: string) => `Read the OpenAI, Anthropic and Google schedules, fetched ${fetchedAt}.`,
+    counts: (retired: number, rerouted: number, dying: number, fine: number) =>
+      `${retired} retired. ${rerouted} rerouted. ${dying} dying. ${fine} fine.`,
+  },
+  firstToGo: (model: string, date: string, days: number) => `First to go: ${model} on ${date}. ${plural(days, "day")}.`,
+  columns: {
+    model: "Model ID",
+    provider: "Provider",
+    status: "Status",
+    date: "Date",
+    replacement: "Listed replacement",
+    location: "File and line",
+    call: "How it is called",
+  },
+  callKinds: {
+    chat: "chat",
+    responses: "responses",
+    messages: "messages",
+    generateContent: "generateContent",
+    embedding: "embedding",
+    other: "other",
+  },
+  reroutedListed: (target: string, since: string) => `Listed as rerouted to ${target} since ${since}.`,
+  reroutedSeen: (asked: string, answered: string, at: string) => `Rerouted. Asked ${asked}, answered by ${answered} on ${at}.`,
+  noSuccessor: (base: string, date: string) =>
+    `No successor. Base ${base} shuts down ${date} and fine-tuning is closed.`,
+  trainHeir: "Train an heir",
+  connect: "Connect this repo",
+  download: "Download inventory (JSON)",
+  errors: {
+    badUrl: "Paste a GitHub repo link, like https://github.com/owner/repo.",
+    private: "That repo is private. Connect it to scan it.",
+    none: (files: number) => `No model IDs found in ${plural(files, "file")}.`,
+    tooLarge: "This repo is over 200 MB. Connect it and pick a folder.",
+    busy: (running: number) => `${plural(running, "scan is", "scans are")} running. Yours is next.`,
+    visitorLimit: (scans: number) => `You've run ${plural(scans, "scan")} this hour. Saved cases are still open.`,
+    scheduleUnreachable: (provider: string, copyFrom: string) =>
+      `Couldn't reach ${provider}'s schedule. Showing the copy from ${copyFrom}.`,
+  },
+} as const;
+
+export const cases = {
+  title: "Cases",
+  intro: "Real public repos, scanned and migrated on forks. Nothing was sent to their owners.",
+  pair: (from: string, to: string) => `${from} to ${to}`,
+  replaySet: (total: number, fromRepo: number, generated: number) =>
+    `${plural(total, "case")}. ${fromRepo} from the repo, ${generated} generated.`,
+  verdicts: (hold: number, changed: number, broken: number) => `${hold} hold. ${changed} changed. ${broken} broken.`,
+  filters: { changed: "Changed", broken: "Broken", disputed: "Disputed" },
+  migration: {
+    ids: "IDs",
+    parameters: "Parameters",
+    prompts: "Prompt edits",
+    rejected: (model: string, param: string, sites: number) =>
+      `${model} rejects \`${param}\`. Removed in ${plural(sites, "call site")}.`,
+  },
+  after: (hold: number, changed: number) => `${hold} hold. ${changed} still changed.`,
+  rerun: "Re-run five cases live",
+  rerunNote: "Live calls, capped at five cases.",
+  openTrace: "Open this run's trace",
+  states: {
+    retired: (model: string, date: string) =>
+      `${model} was retired on ${date}. No baseline exists, so each case is checked against the repo's own fixtures.`,
+    paused: (at: string) => `Live runs are resting. Here is the last one, from ${at}.`,
+    unchanged: "Saved results are unchanged.",
+  },
+} as const;
+
+export const heir = {
+  title: "Heir cases",
+  standIn:
+    "Stand-in. The old model here is gpt-4.1-mini with a fixed task prompt on the public Banking77 dataset, not a customer's fine-tune.",
+  realFineTune: "A real fine-tuned model, used with its owner's permission.",
+  clock: (model: string, shutdown: string, closed: string) =>
+    `Old model: ${model}. Shuts down ${shutdown}. Fine-tuning closed ${closed}.`,
+  testament: {
+    recorded: (rows: number, date: string) =>
+      `${plural(rows, "held-out row")} recorded on ${date}, while the old model still answered.`,
+    columns: { input: "Input", answer: "Old answer", recorded: "Time recorded", hash: "sha256" },
+    download: "Download testament (JSONL)",
+  },
+  training: {
+    origins: (original: number, distilled: number, augmented: number) =>
+      `${original.toLocaleString("en-US")} original. ${distilled.toLocaleString("en-US")} distilled from the old model. ${augmented.toLocaleString("en-US")} augmented by Adaption.`,
+    dropped: { duplicates: "Duplicates", empty: "Empty answers", leaked: "Leaked held-out rows" },
+  },
+  run: {
+    trainer: { adaption: "Adaption AutoScientist", together: "Together AI", mlx: "mlx-lm" },
+    adaptionScore: (rate: string) => `Adaption's own score: ${rate} win rate on its own holdout.`,
+    ownComparison: "That score is Adaption's. The table below is Legatee's, on rows the heir never saw.",
+  },
+  comparison: {
+    matched: (matched: number, total: number) => `Heir matched the old model on ${matched} of ${total} held-out rows.`,
+    againstLabels: (old: number, heirCount: number, total: number) =>
+      `Against the dataset's own labels: old model ${old} of ${total}, heir ${heirCount} of ${total}.`,
+    columns: { input: "Input", old: "Old answer", heir: "Heir answer", check: "Failed check" },
+  },
+  tryIt: { ask: "Ask both", askHeir: "Ask the heir", note: "Live calls to both models." },
+  serving: "Served by llama.cpp on a Legatee host",
+  shadow: {
+    until: (date: string) =>
+      `Shadow mode until ${date}. The old model answers your users. The heir answers the same requests in the background.`,
+  },
+  openTrace: "Open this run's trace",
+  states: {
+    training: (trainer: string, minutes: number) =>
+      `Training on ${trainer}. Running for ${minutes} min. This page updates on its own.`,
+    failed: "Nothing was changed in your repo.",
+    fallback: (trainer: string, date: string, error: string) =>
+      `Trained on ${trainer}. Adaption's run failed on ${date} with: ${error}.`,
+    oldModelGone: (shutdown: string, recorded: string) =>
+      `The old model was shut down on ${shutdown}. Its answers below were recorded on ${recorded}.`,
+    unreachable: "The heir isn't answering right now. Recorded comparisons are below.",
+    visitorLimit: (asks: number) => `You've asked ${plural(asks, "time")} this hour.`,
+  },
+} as const;
+
+export const schedule = {
+  title: "Schedule",
+  fetched: (at: string, url: string) => `Fetched ${at} from ${url}`,
+  columns: { model: "Model ID", status: "Status", date: "Date", replacement: "Replacement" },
+  next90: "Next 90 days",
+  changes: "Changes since the last read",
+  noChanges: (since: string) => `No changes since ${since}.`,
+  seenLive: (at: string) => `Seen live ${at}`,
+  parseFailed: (provider: string, copyFrom: string) =>
+    `${provider}'s page changed shape. Using the copy from ${copyFrom} until the parser is fixed.`,
+} as const;
+
+export const run = {
+  title: (id: string) => `Run ${id}`,
+  tabs: {
+    routing: "Routing",
+    records: "Records",
+    memory: "Memory",
+    tools: "Tools",
+    guardrails: "Guardrails",
+  },
+  routing: {
+    judge: (model: string, pairProvider: string) =>
+      `Examiner used ${model} because the pair under test is ${pairProvider}, and a judge never shares a provider with the pair it judges.`,
+    code: "No model. Code check.",
+  },
+  memory: {
+    baseline: (model: string, runId: string) => `Read the baseline for ${model} saved by run ${runId}.`,
+    reused: (count: number) => `Reused ${plural(count, "case")} whose hashes hadn't changed.`,
+    rule: (count: number, model: string, param: string) =>
+      `Applied ${plural(count, "known rule")}: ${model} rejects \`${param}\`.`,
+  },
+  guardrails: {
+    secret: (file: string) => `Skipped \`${file}\`: secret file.`,
+    spend: (cap: string, spent: string) => `Stopped the migration loop: spend cap of ${cap} reached at ${spent}.`,
+    outsideInventory: (file: string) => `Refused to edit \`${file}\`: not a file in the inventory.`,
+  },
+} as const;
+
+export const routing = {
+  title: "Routing",
+  noModelShare: (percent: number) => `${percent}% of steps used no model.`,
+  columns: { agent: "Agent", job: "Job", model: "Model", rule: "Rule", fallback: "Fallback" },
+} as const;
+
+export const records = { title: "Records" } as const;
+
+export const memory = {
+  title: "Memory",
+  stores: {
+    snapshots: "Schedule snapshots",
+    baseline: "Per-repo baseline",
+    rejected: "Rejected parameters",
+  },
+  movedDates: (provider: string, dates: number, since: string) =>
+    `${provider} moved ${plural(dates, "date")} since ${since}`,
+  baselineReused: (later: number, earlier: number) =>
+    `Run ${later} on this repo reused the baseline run ${earlier} saved`,
+  learned: (date: string, runs: number) =>
+    `Learned from a real 400 on ${date}, applied before the first call in ${plural(runs, "later run")}`,
+} as const;
+
+export const tools = {
+  title: "Tools",
+  columns: { tool: "Tool", touches: "Can touch", duration: "Duration", status: "Status", p50: "p50", p95: "p95" },
+} as const;
+
+export const guardrails = {
+  title: "Guardrails",
+  totals: (pushes: number, merges: number, executed: number) =>
+    `${plural(pushes, "push", "pushes")} to a default branch. ${plural(merges, "merge")}. ${plural(executed, "file")} executed.`,
+} as const;
+
+export const connect = {
+  title: "Connect",
+  signIn: "Sign in with GitHub",
+  install: "Install Legatee on a repo",
+} as const;
+
+export const repoApp = {
+  migrate: "Migrate",
+  trainHeir: "Train an heir",
+  form: {
+    successor: "Successor",
+    spendCap: "Spend cap",
+    iterationCap: "Iteration cap",
+    providerKey: "Provider key",
+    providerKeyNote: "Used for this run, then deleted.",
+  },
+  openPullRequest: "Open pull request",
+  states: {
+    notInstalled: "Install Legatee on this repo first.",
+    keyRefused: (provider: string, status: number) => `${provider} refused that key: ${status}.`,
+    invalidLine: (line: number, reason: string) => `Line ${line}: ${reason}`,
+    tooFewRows: (needed: number, have: number) =>
+      `Adaption needs ${needed.toLocaleString("en-US")} rows. You have ${have.toLocaleString("en-US")}. Add ${(needed - have).toLocaleString("en-US")} more by recording the old model on more of your inputs, or let Adaption add them.`,
+    alreadyOpen: (number: number) => `A Legatee pull request is already open on this repo: #${number}.`,
+  },
+} as const;
+
+export const pullRequest = {
+  title: (from: string, to: string, date: string) => `Move ${from} to ${to} before ${date}`,
+  heirTitle: (from: string, date: string) => `Move ${from} to a trained heir, shadow mode until ${date}`,
+  uncheckedSites: (sites: number, source: string) =>
+    `${plural(sites, "call site")} build their prompt at runtime from ${source}. No case could be built for them.`,
+  headings: {
+    dying: "What is dying and when",
+    changed: "What changed",
+    ids: "IDs",
+    parameters: "Parameters",
+    prompts: "Prompts",
+    evidence: "Evidence",
+    unchecked: "What wasn't checked",
+    baseline: "Baseline",
+    trace: "Trace",
+  },
+} as const;
+
+export const docs = {
+  title: "Docs",
+  pages: {
+    quickstart: "Quickstart",
+    statuses: "How statuses are decided",
+    "replay-set": "How the replay set is built",
+    checks: "Checks and the judge",
+    migration: "The migration loop",
+    heir: "The heir",
+    "pull-request": "The pull request",
+    guardrails: "Guardrails",
+    cli: "The CLI",
+    "run-it-yourself": "Run it yourself",
+    json: "JSON output",
+  },
 } as const;

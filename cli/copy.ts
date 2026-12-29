@@ -1,0 +1,33 @@
+const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
+
+export const usage = {
+  name: "legatee",
+  commands: {
+    scan: "pnpm legatee scan <path>",
+    record: "pnpm legatee record --model <id> --in heldout.jsonl --out testament.jsonl",
+    compare: "pnpm legatee compare --testament testament.jsonl --heir <url>",
+  },
+  heading: "Usage",
+  unknownCommand: (command: string) => `Unknown command: ${command}`,
+  missing: (name: string) => `Missing ${name}.`,
+} as const;
+
+export const scan = {
+  summary: (ids: number, dying: number, date: string, model: string, location: string) =>
+    `${plural(ids, "model ID")}. ${dying} dying, first on ${date} (${model} in ${location}).`,
+} as const;
+
+export const record = {
+  done: (recorded: number, total: number, model: string, cost: string) =>
+    `Recorded ${recorded} of ${total} rows from ${model}. Total cost ${cost}.`,
+  noKey: "Set OPENAI_API_KEY to record.",
+  modelGone: (status: number) =>
+    `That model no longer answers: ${status}. A testament can't be recorded after the shutdown.`,
+  rateLimited: (provider: string, seconds: number, row: number) =>
+    `${provider} asked us to wait ${seconds} s. Waited once. Stopping at row ${row}. Run again to continue from there.`,
+} as const;
+
+export const compare = {
+  matched: (matched: number, total: number) => `Heir matched the old model on ${matched} of ${total} held-out rows.`,
+  misses: (count: number) => `${plural(count, "miss", "misses")}.`,
+} as const;
