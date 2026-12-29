@@ -1,0 +1,12 @@
+internal/
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+.vercel/
+dist/
+data/raw/
+CLAUDE.md
+AGENTS.md
+.claude/
