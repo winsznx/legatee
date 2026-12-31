@@ -8,7 +8,7 @@ import { sameAnswer } from "@/lib/heir/parity";
 import { renderPrompt } from "@/lib/heir/render";
 import { oldModelPrompt } from "@/lib/heir/old-model";
 import { loadHeir } from "@/lib/heir/load";
-import { readBody, refuse } from "@/lib/http";
+import { readBody, refuse, refuseWithoutStore } from "@/lib/http";
 import { newId } from "@/lib/ids";
 import { askHeir, HeirUnreachableError } from "@/lib/providers/heir";
 import { chat } from "@/lib/providers/openai";
@@ -28,6 +28,8 @@ export async function POST(request: Request, { params }: RouteContext<"/api/heir
   const [body, found] = [await readBody(request, Body), await loadHeir(slug)];
   if (!found?.heir.adapter) return refuse(404, "heir_not_found", slug);
   if (!body) return refuse(400, "bad_request", copy.states.emptyInput);
+  const missing = refuseWithoutStore();
+  if (missing) return missing;
   const turn = await takeTurn("ask", visitorId(request));
   if (!turn.allowed) return refuse(429, "visitor_limit", turn.scope === "visitor" ? copy.states.visitorLimit(turn.limit) : copy.states.resting);
   const { heir } = found;

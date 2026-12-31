@@ -3,7 +3,7 @@ import { cases as copy, heir as heirCopy } from "@/content/copy";
 import { caseRun } from "@/lib/case-runs";
 import { takeTurn, visitorId } from "@/lib/guard/limits";
 import { Budget, SpendCapError } from "@/lib/guard/spend";
-import { refuse } from "@/lib/http";
+import { refuse, refuseWithoutStore } from "@/lib/http";
 import { newId } from "@/lib/ids";
 import { rerunCases } from "@/lib/pipeline/rerun";
 import { serverKeys } from "@/lib/replay/ask";
@@ -16,6 +16,8 @@ export async function POST(request: Request, { params }: RouteContext<"/api/case
   const { slug } = await params;
   const found = await caseRun(slug);
   if (!found) return refuse(404, "case_not_found", slug);
+  const missing = refuseWithoutStore();
+  if (missing) return missing;
   const { migration, run: saved } = found;
   if (!serverKeys()[migration.provider]) return refuse(503, "paused", copy.states.resting);
   const turn = await takeTurn("rerun", visitorId(request));

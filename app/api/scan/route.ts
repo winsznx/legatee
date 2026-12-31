@@ -4,7 +4,7 @@ import { scan as copy } from "@/content/copy";
 import { readSession } from "@/lib/auth/session";
 import { takeTurn, visitorId } from "@/lib/guard/limits";
 import { canUse } from "@/lib/github/user";
-import { readBody, refuse } from "@/lib/http";
+import { readBody, refuse, refuseWithoutStore } from "@/lib/http";
 import { newId } from "@/lib/ids";
 import { scanRepo } from "@/lib/pipeline/scan";
 import { parseRepoUrl } from "@/lib/repo-url";
@@ -16,6 +16,8 @@ export const maxDuration = 300;
 const Body = z.object({ url: z.string().max(300), connected: z.boolean().default(false) });
 
 export async function POST(request: Request) {
+  const missing = refuseWithoutStore();
+  if (missing) return missing;
   const body = await readBody(request, Body);
   const repo = body && parseRepoUrl(body.url);
   if (!repo) return refuse(400, "bad_url", copy.errors.badUrl);

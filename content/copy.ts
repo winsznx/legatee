@@ -15,6 +15,7 @@ export const site = {
   theme: "Light or dark",
   copy: "Copy",
   copied: "Copied",
+  noStore: "This copy of Legatee has no DATABASE_URL, so it only shows saved runs. Scan with pnpm legatee scan <path>, or use the live site.",
   showAll: (rows: number) => `Show all ${rows.toLocaleString("en-US")}`,
   description:
     "Legatee finds every model your code calls that is about to be shut down, proves a successor on your own prompts, and trains an heir for the fine-tune that has none.",
