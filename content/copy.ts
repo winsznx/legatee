@@ -11,6 +11,9 @@ export const site = {
   skip: "Skip to the page",
   navLabel: "Main",
   theme: "Light or dark",
+  copy: "Copy",
+  copied: "Copied",
+  showAll: (rows: number) => `Show all ${rows.toLocaleString("en-US")}`,
   description:
     "Legatee finds every model your code calls that is about to be shut down, proves a successor on your own prompts, and trains an heir for the fine-tune that has none.",
   nav: {
@@ -241,6 +244,20 @@ export const cases = {
 
 export const heir = {
   title: "Heir cases",
+  pageTitle: (name: string) => `The heir for ${name}`,
+  none: "No heir has been trained yet.",
+  recordedOn: (date: string) => `Recorded ${date}`,
+  sections: {
+    tryIt: "Try it",
+    comparison: "The comparison",
+    testament: "The testament",
+    training: "The training file",
+    run: "The training run",
+    serving: "Serving",
+    shadow: "Shadow mode",
+    pull: "The pull request",
+  },
+  checkNames: { label: "Label", meaning: "Meaning", answered: "Answered" } as Record<string, string>,
   standIn:
     "Stand-in. The old model here is gpt-4.1-mini with a fixed task prompt on the public Banking77 dataset, not a customer's fine-tune.",
   realFineTune: "A real fine-tuned model, used with its owner's permission.",
@@ -255,10 +272,21 @@ export const heir = {
   training: {
     origins: (original: number, distilled: number, augmented: number) =>
       `${original.toLocaleString("en-US")} original. ${distilled.toLocaleString("en-US")} distilled from the old model. ${augmented.toLocaleString("en-US")} augmented by Adaption.`,
+    originNames: { original: "Original", distilled: "Distilled", augmented: "Augmented" },
+    columns: { input: "Input", answer: "Answer", origin: "Origin" },
+    filter: "Filter by origin",
+    noneOfOrigin: "No row has this origin.",
+    read: "Rows in",
     dropped: { duplicates: "Duplicates", empty: "Empty answers", leaked: "Leaked held-out rows" },
   },
   run: {
     trainer: { adaption: "Adaption AutoScientist", together: "Together AI", mlx: "mlx-lm" },
+    trainerName: "Trainer",
+    base: "Base model",
+    id: "Run",
+    iterations: "Iterations",
+    took: "Took",
+    statuses: { pending: "Queued", running: "Training", succeeded: "Finished", failed: "Failed", cancelled: "Cancelled" },
     adaptionScore: (rate: string) => `Adaption's own score: ${rate} win rate on its own holdout.`,
     ownComparison: "That score is Adaption's. The table below is Legatee's, on rows the heir never saw.",
   },
@@ -266,12 +294,28 @@ export const heir = {
     matched: (matched: number, total: number) => `Heir matched the old model on ${matched} of ${total} held-out rows.`,
     againstLabels: (old: number, heirCount: number, total: number) =>
       `Against the dataset's own labels: old model ${old} of ${total}, heir ${heirCount} of ${total}.`,
+    byCheck: (count: number, check: string) => `${plural(count, "miss", "misses")} on the ${check.toLowerCase()} check.`,
+    misses: (count: number, total: number) => (count ? `Every miss, all ${count}` : `${total} rows tested. None missed.`),
     columns: { input: "Input", old: "Old answer", heir: "Heir answer", check: "Failed check" },
   },
   stamp: { of: "of", line: "held-out rows matched" },
-  tryIt: { ask: "Ask both", askHeir: "Ask the heir", note: "Live calls to both models." },
+  tryIt: {
+    ask: "Ask both",
+    askHeir: "Ask the heir",
+    note: "Live calls to both models.",
+    noteHeir: "A live call to the heir.",
+    label: "A message to the bank",
+    asking: "Asking",
+    old: (model: string) => `Old model, ${model}`,
+    heir: "The heir",
+    same: "Same answer.",
+    different: "Different answers.",
+  },
   serving: "Served by llama.cpp on a Legatee host",
+  servingNumbers: (rows: number, p50: string, p95: string, at: string) =>
+    `Measured over ${plural(rows, "held-out row")}: half answered within ${p50}, 95 percent within ${p95}. ${at}.`,
   shadow: {
+    pairs: (pairs: number, matched: number) => `${plural(pairs, "shadow pair")} received. ${matched} of ${pairs} agreed.`,
     until: (date: string) =>
       `Shadow mode until ${date}. The old model answers your users. The heir answers the same requests in the background.`,
   },
@@ -279,6 +323,11 @@ export const heir = {
   states: {
     training: (trainer: string, minutes: number) =>
       `Training on ${trainer}. Running for ${minutes} min. This page updates on its own.`,
+    steps: {
+      recording: () => "Recording the old model's answers. This page updates on its own.",
+      loading: () => "Loading the trained heir onto its host. This page updates on its own.",
+      comparing: (done: number, total: number) => `Comparing row by row. ${done} of ${total} done. This page updates on its own.`,
+    },
     failed: "Nothing was changed in your repo.",
     fallback: (trainer: string, date: string, error: string) =>
       `Trained on ${trainer}. Adaption's run failed on ${date} with: ${error}.`,
@@ -293,7 +342,18 @@ export const heir = {
 
 export const schedule = {
   title: "Schedule",
-  fetched: (at: string, url: string) => `Fetched ${at} from ${url}`,
+  fetchedAt: (at: string) => `Fetched ${at} from`,
+  route: (target: string, since: string | null) => `Routed to ${target}${since ? ` since ${since}` : ""}`,
+  noneSoon: "Nothing shuts down in the next 90 days.",
+  firstRead: "This is the first read. Changes show here from the next one.",
+  change: (kind: "added" | "removed" | "date" | "status" | "route", before: string | null, after: string | null) =>
+    ({
+      added: `Added to the page${after ? `, ${after}` : ""}`,
+      removed: "No longer on the page",
+      date: `Date moved from ${before ?? "none"} to ${after ?? "none"}`,
+      status: `Status changed from ${before ?? "none"} to ${after ?? "none"}`,
+      route: `Route changed from ${before ?? "none"} to ${after ?? "none"}`,
+    })[kind],
   columns: { model: "Model ID", status: "Status", date: "Date", replacement: "Replacement" },
   next90: "Next 90 days",
   changes: "Changes since the last read",

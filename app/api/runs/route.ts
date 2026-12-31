@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   await saveProviderKey(id, body.provider, seal(body.key));
   const { provider, from, to, capUsd, maxIterations, repo } = body;
   const run = await start(migrateWorkflow, [
-    { runId: id, repo, fork: null, pair: { provider, from, to }, maxIterations, capUsd, ownKey: true, asOwner: true },
+    { runId: id, repo, fork: null, pair: { provider, from, to }, maxIterations, capUsd, ownKey: true, asOwner: true, waitSeconds: 0 },
   ]);
   await updateRun(id, { workflowId: run.runId });
   return Response.json({ id }, { status: 202 });

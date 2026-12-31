@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { z } from "zod";
 import { HeirRecord } from "../schemas/heir";
 import { RunDocument } from "../schemas/run";
+import { ScheduleSnapshot } from "../schemas/schedule";
+import { Provider } from "../schemas/status";
 
 const folder = join(process.cwd(), "data", "saved");
 
@@ -33,4 +35,9 @@ export async function savedHeirs(): Promise<HeirRecord[]> {
   const files = await readdir(join(folder, "heirs")).catch(() => []);
   const records = await Promise.all(files.filter((file) => file.endsWith(".json")).map((file) => savedHeir(file.slice(0, -5))));
   return records.filter((record) => record !== null);
+}
+
+export async function savedSnapshots(): Promise<ScheduleSnapshot[]> {
+  const found = await Promise.all(Provider.options.map((provider) => readSaved(ScheduleSnapshot, "schedules", `${provider}.json`)));
+  return found.filter((snapshot) => snapshot !== null);
 }

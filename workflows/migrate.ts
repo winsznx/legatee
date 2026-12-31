@@ -1,3 +1,4 @@
+import { sleep } from "workflow";
 import type { Pair } from "@/lib/replay/run";
 import type { CaseResult } from "@/lib/schemas/replay";
 import { keysFor } from "@/lib/pipeline/keys";
@@ -15,10 +16,12 @@ export interface MigrateRequest {
   capUsd: number;
   ownKey: boolean;
   asOwner: boolean;
+  waitSeconds: number;
 }
 
 export async function migrateWorkflow(request: MigrateRequest) {
   "use workflow";
+  if (request.waitSeconds) await sleep(request.waitSeconds * 1000);
   try {
     const input = await checkOutStep(request);
     const prepared = await prepareStep(request, input);
