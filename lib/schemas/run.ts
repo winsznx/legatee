@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CaseResult, MigrationPatch, RejectedParam, ReplayCase, SourceRef } from "./replay";
+import { CallTemplate, CaseResult, MigrationPatch, RejectedParam, ReplayCase, SourceRef } from "./replay";
 import { Inventory } from "./scan";
 import { BaselineKind, Provider } from "./status";
 
@@ -144,6 +144,7 @@ export const Migration = z.object({
   to: z.string(),
   baseline: BaselineKind,
   inventory: Inventory,
+  templates: z.array(CallTemplate),
   cases: z.array(ReplayCase),
   unchecked: z.array(UncheckedSite),
   before: z.array(CaseResult),

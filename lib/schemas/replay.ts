@@ -56,8 +56,23 @@ export type CheckName = z.infer<typeof CheckName>;
 export const SourceRef = z.object({ file: z.string(), line: z.number().int().positive() });
 export type SourceRef = z.infer<typeof SourceRef>;
 
+export const CallTemplate = z.object({
+  source: SourceRef,
+  scope: z.string().nullable(),
+  scopeHash: z.string(),
+  api: CallKind,
+  system: z.string(),
+  user: z.string(),
+  tools: z.array(ToolDef),
+  responseFormat: ResponseFormat.nullable(),
+  params: z.record(z.string(), z.unknown()),
+});
+export type CallTemplate = z.infer<typeof CallTemplate>;
+
 export const ReplayCase = z.object({
   id: z.string(),
+  template: z.number().int().nonnegative(),
+  values: z.record(z.string(), z.string()),
   origin: z.enum(["repo", "generated"]),
   source: SourceRef,
   inputSource: SourceRef.nullable(),
