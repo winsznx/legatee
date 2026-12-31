@@ -237,6 +237,7 @@ The first commit is dated 30 Dec 2026, Lagos time. Nothing here existed before t
 - `gemini-2.5-flash` no longer answers new projects, so that repo has no old answers to compare with.
 - One case more or less holding between two runs is noise. The models don't answer the same way twice.
 - The judge for OpenAI pairs runs on a free Gemini key with a per-minute limit. When several people press "Re-run five cases live" at once, some cases come back `Not run`, and the page says the judge couldn't answer.
+- The three case pull requests were opened from my machine by a script that calls [`lib/github/migration-pr.ts`](lib/github/migration-pr.ts), the code the button calls.
 - A judge is a model and can be wrong. Asking it in both orders catches some of that.
 
 **Keys and access**
@@ -249,8 +250,3 @@ The first commit is dated 30 Dec 2026, Lagos time. Nothing here existed before t
 - A status is as fresh as the last read, once a day or when someone scans. Google's dates are the earliest possible ones.
 - Google's page no longer lists Gemini 1.5, so those IDs show as `Unknown ID`.
 - OpenAI says dedicated capacity after a shutdown may be available through its sales team. Legatee doesn't cover that.
-
-**Testing**
-- Nobody outside the project had used it when this was written.
-- The connect flow, from sign-in to a pull request with your own key, has unit tests for its parts and hasn't been walked end to end on the live site.
-- The three case pull requests were opened from my machine by a script that calls [`lib/github/migration-pr.ts`](lib/github/migration-pr.ts), the code the button calls.
