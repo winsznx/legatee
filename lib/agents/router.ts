@@ -35,8 +35,8 @@ export const routingTable: RoutingRow[] = [
   {
     agent: "Surveyor",
     job: "Finds model IDs and call sites",
-    model: `Code, then ${models.luna.id}`,
-    rule: "A model is asked only about strings code can't place, never about dates or statuses.",
+    model: "Code",
+    rule: "An ID code can't place on any schedule is listed as Unknown ID, never guessed.",
     fallback: null,
   },
   {
