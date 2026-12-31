@@ -87,7 +87,7 @@ export function MigrationView({ migration, run, replayed, children }: CaseRun & 
       </Section>
 
       <Section title={copy.sections.after}>
-        <p className="mb-4 text-xl">{now.not_run === after.length ? copy.nothingRan : copy.after(now.holds, open.length)}</p>
+        <p className="mb-4 text-xl">{now.not_run === after.length ? copy.nothingRan : copy.after(now)}</p>
         {stopped && <p className="mb-4">{stopped}</p>}
         {open.length > 0 && <EvidenceTable rows={rowsOf(cases, open)} href={href} />}
         {unchecked.length > 0 && (

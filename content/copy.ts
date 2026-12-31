@@ -240,7 +240,8 @@ export const cases = {
     rejected: (model: string, param: string, sites: number) =>
       `${model} rejects \`${param}\`. Removed in ${plural(sites, "call site")}.`,
   },
-  after: (hold: number, changed: number) => `${hold} hold. ${changed} still changed.`,
+  after: ({ holds, changed, broken, disputed }: Record<VerdictKind, number>) =>
+    [`${holds} hold.`, changed && `${changed} still changed.`, broken && `${broken} still broken.`, disputed && `${disputed} disputed.`].filter(Boolean).join(" "),
   rerun: "Re-run five cases live",
   rerunNote: "Live calls, capped at five cases.",
   openTrace: "Open this run's trace",
