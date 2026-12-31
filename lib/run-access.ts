@@ -10,11 +10,8 @@ export interface LoadedRun {
 
 export async function loadRun(id: string): Promise<LoadedRun | null> {
   const document = await readRun(id).catch(() => null);
-  if (!document) {
-    const saved = await savedRun(id);
-    return saved && { document: saved, replayed: true };
-  }
-  const owner = await runOwner(id);
-  if (owner && owner !== (await readSession())?.login) return null;
-  return { document, replayed: false };
+  const owner = document && (await runOwner(id));
+  if (document && (!owner || owner === (await readSession())?.login)) return { document, replayed: false };
+  const saved = await savedRun(id);
+  return saved && { document: saved, replayed: true };
 }
