@@ -47,6 +47,6 @@ function isSettled({ status, summary }: Run, { pair }: CaseDefinition): boolean 
   const { after, reusedCases, baseline, baselineRun } = summary.migration;
   if (!reusedCases) return false;
   if (!serverKeys()[pair.provider]) return true;
-  const ran = after.filter((result) => result.verdict !== "not_run").length;
+  const ran = after.filter(({ verdict, next }) => verdict !== "not_run" && (next?.status ?? 0) < 500).length;
   return ran * 2 > after.length && (baselineRun !== null || baseline === "none");
 }
