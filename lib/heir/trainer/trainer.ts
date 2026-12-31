@@ -5,6 +5,7 @@ export interface LaunchRequest {
   datasetId: string;
   baseModel: string;
   maxIterations: number;
+  augmentRows: number;
   idempotencyKey: string;
 }
 

@@ -15,9 +15,9 @@ const Opinion = z.object({
 const Opinions = z.object({ opinions: z.array(Opinion) });
 
 export interface Comparison {
-  replay: ReplayCase;
-  old: ProviderReply;
-  next: ProviderReply;
+  replay: Pick<ReplayCase, "id" | "messages">;
+  old: Pick<ProviderReply, "text" | "toolCalls">;
+  next: Pick<ProviderReply, "text" | "toolCalls">;
 }
 
 const batchSize = 4;

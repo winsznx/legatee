@@ -163,6 +163,7 @@ export const cases = {
       `${model} was retired on ${date}. No baseline exists, so each case is checked against the repo's own fixtures.`,
     paused: (at: string) => `Live runs are resting. Here is the last one, from ${at}.`,
     unchanged: "Saved results are unchanged.",
+    resting: "Live runs are resting.",
   },
 } as const;
 
@@ -211,6 +212,8 @@ export const heir = {
     oldModelGone: (shutdown: string, recorded: string) =>
       `The old model was shut down on ${shutdown}. Its answers below were recorded on ${recorded}.`,
     unreachable: "The heir isn't answering right now. Recorded comparisons are below.",
+    emptyInput: "Type a message first.",
+    resting: "Live calls are resting. Recorded comparisons are below.",
     visitorLimit: (asks: number) => `You've asked ${plural(asks, "time")} this hour.`,
   },
 } as const;
@@ -307,10 +310,14 @@ export const repoApp = {
   openPullRequest: "Open pull request",
   states: {
     notInstalled: "Install Legatee on this repo first.",
+    badRequest: "That request is missing something. Check the form and try again.",
     keyRefused: (provider: string, status: number) => `${provider} refused that key: ${status}.`,
     invalidLine: (line: number, reason: string) => `Line ${line}: ${reason}`,
     tooFewRows: (needed: number, have: number) =>
       `Adaption needs ${needed.toLocaleString("en-US")} rows. You have ${have.toLocaleString("en-US")}. Add ${(needed - have).toLocaleString("en-US")} more by recording the old model on more of your inputs, or let Adaption add them.`,
+    needsFile: "Upload a training file or paste a saved OpenAI file ID.",
+    fileRefused: (id: string, status: number) => `OpenAI refused file ${id}: ${status}.`,
+    notFineTune: (model: string) => `${model} isn't on OpenAI's schedule, so its shutdown date isn't known.`,
     alreadyOpen: (number: number) => `A Legatee pull request is already open on this repo: #${number}.`,
   },
 } as const;
@@ -340,6 +347,19 @@ export const pullRequest = {
     answers
       ? `${plural(answers, "answer")} from the old model saved in \`${path}\`. The next migration compares against them.`
       : "No old answers could be saved. The old model no longer answers.",
+  heirNow: (model: string, date: string, provider: string, url: string) =>
+    `\`${model}\` shuts down on ${date} and fine-tuning is closed, so it has no successor. [${provider}'s page](${url})`,
+  heirChanged: {
+    wrapper: (file: string) => `\`${file}\`: a wrapper to put around the call. The old model answers until the cutover date, the heir from it.`,
+    config: "`.legatee/legatee.json`: the heir's address, the cutover date and the sample rate. Edit it there.",
+    testament: (rows: number) => `\`.legatee/testament/testament.jsonl\`: ${plural(rows, "recorded answer")} from the old model, with hashes.`,
+  },
+  heirEvidence: (matched: number, total: number, trainer: string) =>
+    `Trained on ${trainer}. Heir matched the old model on ${matched} of ${total} held-out rows. Every miss is below.`,
+  heirSends: (rate: number) =>
+    `What is sent to Legatee: for ${Math.round(rate * 100)} percent of calls, the messages, the old answer and the heir's answer. Set \`sampleRate\` to 0 to send nothing before the cutover date.`,
+  heirKey: "Set `LEGATEE_HEIR_KEY` to this heir's key before you merge. The key isn't in this pull request.",
+  heirUnchecked: "The wrapper isn't wired into a call site yet. That edit is yours.",
   scanned: (commit: string) => `Scanned at commit \`${commit}\`. Legatee read this repo and ran nothing in it.`,
   headings: {
     dying: "What is dying and when",

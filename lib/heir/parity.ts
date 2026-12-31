@@ -4,11 +4,13 @@ import { isLabel } from "../replay/checks";
 
 const normal = (text: string) => text.trim().toLowerCase();
 
+export const sameAnswer = (a: string, b: string) => normal(a) === normal(b);
+
 export function compareRow(testament: Pick<TestamentRow, "row" | "input" | "answer" | "label">, reply: ProviderReply): ParityRow {
   const heir = reply.text.trim();
   const failedCheck = reply.error
     ? "answered"
-    : normal(heir) === normal(testament.answer)
+    : sameAnswer(heir, testament.answer)
       ? null
       : isLabel(testament.answer)
         ? "label"
@@ -35,7 +37,7 @@ export interface ParityCounts {
 
 export function countParity(rows: readonly ParityRow[]): ParityCounts {
   const labelled = rows.length > 0 && rows.every((row) => row.label !== undefined);
-  const right = (pick: "old" | "heir") => rows.filter((row) => normal(row[pick]) === normal(row.label ?? "")).length;
+  const right = (pick: "old" | "heir") => rows.filter((row) => sameAnswer(row[pick], row.label ?? "")).length;
   return {
     total: rows.length,
     matched: rows.filter((row) => row.matched).length,

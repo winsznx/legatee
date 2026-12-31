@@ -81,13 +81,14 @@ export class AdaptionTrainer implements Trainer {
     return dataset.status === "succeeded";
   }
 
-  async launch({ datasetId, baseModel, maxIterations, idempotencyKey }: LaunchRequest): Promise<TrainerRun> {
+  async launch({ datasetId, baseModel, maxIterations, augmentRows, idempotencyKey }: LaunchRequest): Promise<TrainerRun> {
     const experiment = await this.call(Experiment, "/autoscientist", {
       dataset_id: datasetId,
       model: baseModel,
       max_iterations: maxIterations,
       training_method: "instruction",
       idempotency_key: idempotencyKey,
+      ...(augmentRows > 0 && { augmentation_domain_rows: augmentRows }),
     });
     return toRun(experiment);
   }

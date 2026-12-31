@@ -132,7 +132,7 @@ export function sameContent(replay: ReplayCase, old: ProviderReply, next: Provid
   return canonical(old) === canonical(next);
 }
 
-export const readable = (reply: ProviderReply) =>
+export const readable = (reply: Pick<ProviderReply, "text" | "toolCalls">) =>
   reply.toolCalls.length
     ? reply.toolCalls.map((call) => `${call.name}(${call.arguments})`).join("\n")
     : reply.text;
