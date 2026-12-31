@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { run as copy } from "@/content/copy";
+import { run as copy, site } from "@/content/copy";
 import { duration, stamp, usd } from "@/lib/format";
 import type { LoadedRun } from "@/lib/run-access";
 import { runSections } from "@/lib/trace/sections";
+import { Inline } from "./inline";
 import { Icon, Label } from "./marks";
 
 type Tab = keyof typeof copy.tabs;
 const tabs = Object.keys(copy.tabs) as Tab[];
+const firstShown = 25;
 const live = new Set(["queued", "running", "waiting"]);
 
 function Json({ value }: { value: unknown }) {
@@ -18,6 +20,8 @@ function Json({ value }: { value: unknown }) {
 export function RunTabs({ initial }: { initial: LoadedRun }) {
   const [loaded, setLoaded] = useState(initial);
   const [tab, setTab] = useState<Tab>("routing");
+  const [all, setAll] = useState(false);
+  const shown = all ? Number.POSITIVE_INFINITY : firstShown;
   const { run } = loaded.document;
   const going = live.has(run.status);
 
@@ -76,7 +80,10 @@ export function RunTabs({ initial }: { initial: LoadedRun }) {
             id={`tab-${name}`}
             aria-selected={tab === name}
             aria-controls="panel"
-            onClick={() => setTab(name)}
+            onClick={() => {
+              setTab(name);
+              setAll(false);
+            }}
             className={`-mb-px border-b-4 py-2 whitespace-nowrap ${tab === name ? "border-oxblood" : "border-transparent"}`}
           >
             {copy.tabs[name]} <span className="typed text-faded">{counts[name]}</span>
@@ -87,7 +94,7 @@ export function RunTabs({ initial }: { initial: LoadedRun }) {
         {counts[tab] === 0 && <p className="text-faded">{going ? copy.waiting : copy.nothing[tab]}</p>}
         {tab === "routing" && (
           <ol>
-            {sections.routing.map((step, index) => (
+            {sections.routing.slice(0, shown).map((step, index) => (
               <li key={index} className="grid gap-x-6 border-b border-rule py-3 md:grid-cols-[8rem_1fr_7rem]">
                 <span className="italic">{step.agent}</span>
                 <span>
@@ -130,11 +137,11 @@ export function RunTabs({ initial }: { initial: LoadedRun }) {
           ))}
         {tab === "memory" && (
           <ul>
-            {sections.memory.map((event, index) => (
+            {sections.memory.slice(0, shown).map((event, index) => (
               <li key={index} className="grid gap-x-6 border-b border-rule py-3 md:grid-cols-[8rem_1fr]">
                 <span className="italic">{copy.memory.actions[event.action]}</span>
                 <span>
-                  {event.detail}
+                  <Inline text={event.detail} />
                   {event.fromRun && event.fromRun !== run.id && (
                     <>
                       {" "}
@@ -148,7 +155,7 @@ export function RunTabs({ initial }: { initial: LoadedRun }) {
         )}
         {tab === "tools" && (
           <ol>
-            {sections.tools.map((call, index) => (
+            {sections.tools.slice(0, shown).map((call, index) => (
               <li key={index} className="border-b border-rule py-1">
                 <details>
                   <summary className="grid grid-cols-[1fr_auto] gap-x-4 py-2 md:grid-cols-[11rem_1fr_5rem_5rem]">
@@ -167,13 +174,20 @@ export function RunTabs({ initial }: { initial: LoadedRun }) {
         )}
         {tab === "guardrails" && (
           <ul>
-            {sections.guardrails.map((event, index) => (
+            {sections.guardrails.slice(0, shown).map((event, index) => (
               <li key={index} className="grid gap-x-6 border-b border-rule py-3 md:grid-cols-[14rem_1fr]">
                 <span className="italic">{copy.guardrails.rules[event.rule]}</span>
-                <span>{event.reason}</span>
+                <span>
+                  <Inline text={event.reason} />
+                </span>
               </li>
             ))}
           </ul>
+        )}
+        {tab !== "records" && !all && counts[tab] > firstShown && (
+          <button type="button" className="press press-quiet mt-5" onClick={() => setAll(true)}>
+            {site.showAll(counts[tab])}
+          </button>
         )}
       </div>
       <p>

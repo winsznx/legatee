@@ -511,6 +511,7 @@ export const guardrails = {
     `${plural(pushes, "push", "pushes")} to a default branch. ${plural(merges, "merge")}. ${plural(executed, "file")} executed.`,
   latest: "Latest",
   never: "This rule hasn't had to step in yet.",
+  tests: "See the test that triggers it.",
   rules: {
     pull_requests_only: "Legatee writes only to its own legatee/ branches. It never pushes to a default branch, never merges and never force pushes. A pull request opens only after a person's press.",
     forks_only: "A repo gets a pull request only when its owner installed the App. Public repos are worked on through forks.",

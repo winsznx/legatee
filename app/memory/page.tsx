@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { Inline } from "@/components/inline";
 import { Page, Section } from "@/components/page";
 import { TraitHead } from "@/components/trait-head";
 import { memory as copy, run as runCopy } from "@/content/copy";
@@ -21,7 +22,7 @@ function Moments({ title, events }: { title: string; events: readonly Shown[] })
       <ul className="mt-2">
         {events.slice(0, 4).map((event) => (
           <li key={`${event.runId}${event.at}${event.detail}`} className="border-b border-rule py-2">
-            {event.detail} <Link href={`/runs/${event.runId}`}>{runCopy.title(event.runId)}</Link>, <span className="typed">{stamp(event.at)}</span>
+            <Inline text={event.detail} /> <Link href={`/runs/${event.runId}`}>{runCopy.title(event.runId)}</Link>, <span className="typed">{stamp(event.at)}</span>
           </li>
         ))}
       </ul>

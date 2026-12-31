@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { Inline } from "@/components/inline";
 import { Page, Section } from "@/components/page";
 import { TraitHead } from "@/components/trait-head";
-import { guardrails as copy, run as runCopy } from "@/content/copy";
+import { guardrails as copy, run as runCopy, site } from "@/content/copy";
 import { stamp } from "@/lib/format";
 import { GuardrailRule } from "@/lib/schemas/run";
 import { guardrailEvents } from "@/lib/traits";
@@ -26,10 +27,14 @@ export default async function GuardrailsPage() {
                 {copy.rules[rule]} <span className="typed block text-faded">{(counts.get(rule) ?? 0).toLocaleString("en-US")}</span>
               </p>
               <ul>
-                {events.length === 0 && <li className="text-faded">{copy.never}</li>}
+                {events.length === 0 && (
+                  <li className="text-faded">
+                    {copy.never} <a href={`${site.repo}/tree/main/tests/guard`}>{copy.tests}</a>
+                  </li>
+                )}
                 {events.map((event, index) => (
                   <li key={index} className="border-b border-rule py-2">
-                    {event.reason} <span className="typed text-faded">{event.runId === "visitors" ? stamp(event.at) : <Link href={`/runs/${event.runId}`}>{stamp(event.at)}</Link>}</span>
+                    <Inline text={event.reason} /> <span className="typed text-faded">{event.runId === "visitors" ? stamp(event.at) : <Link href={`/runs/${event.runId}`}>{stamp(event.at)}</Link>}</span>
                   </li>
                 ))}
               </ul>
