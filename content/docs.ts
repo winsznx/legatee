@@ -169,7 +169,7 @@ Every held-out row goes to the heir, and its answer is compared with the old mod
 
 ## Shadow mode
 
-The heir's pull request adds a small wrapper in Python or TypeScript. Until the cutover date it returns the old model's answer and sends a sample of the same calls to the heir in the background. From that date it returns the heir's answer. For each sampled call Legatee receives the last message, the old answer and the heir's answer. Set \`sampleRate\` to 0 in \`.legatee/legatee.json\` to send nothing before the cutover.`,
+The heir's pull request adds a small wrapper in Python or TypeScript. Until the cutover date it returns the old model's answer and sends a sample of the same calls to the heir in the background. From that date it returns the heir's answer. For each sampled call the heir gets the messages, and Legatee stores the last one with both answers. Set \`sampleRate\` to 0 in \`.legatee/legatee.json\` to send nothing before the cutover.`,
   },
   "pull-request": {
     title: "The pull request",
