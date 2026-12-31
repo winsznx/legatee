@@ -758,11 +758,27 @@
   "agents": [
     {
       "name": "Collector on gpt-6-luna",
-      "calls": 3,
-      "answeredInSchema": 3,
+      "calls": 5,
+      "answeredInSchema": 5,
       "p50Ms": 26353,
       "p95Ms": 30443,
-      "costUsd": 0.011913
+      "costUsd": 0.018929500000000002
+    },
+    {
+      "name": "Examiner on gemini-3.5-flash-lite",
+      "calls": 112,
+      "answeredInSchema": 102,
+      "p50Ms": 13615,
+      "p95Ms": 36858,
+      "costUsd": 0.05739939999999999
+    },
+    {
+      "name": "Examiner on gemini-3.6-flash",
+      "calls": 10,
+      "answeredInSchema": 1,
+      "p50Ms": 46341,
+      "p95Ms": 46341,
+      "costUsd": 0
     },
     {
       "name": "Drafter on gpt-6.2-sol",
@@ -771,22 +787,6 @@
       "p50Ms": 3336,
       "p95Ms": 5889,
       "costUsd": 0.08480599999999999
-    },
-    {
-      "name": "Examiner on gemini-3.5-flash-lite",
-      "calls": 100,
-      "answeredInSchema": 99,
-      "p50Ms": 13600,
-      "p95Ms": 36858,
-      "costUsd": 0.05436470000000001
-    },
-    {
-      "name": "Examiner on gemini-3.6-flash",
-      "calls": 1,
-      "answeredInSchema": 1,
-      "p50Ms": 46341,
-      "p95Ms": 46341,
-      "costUsd": 0
     }
   ],
   "failedRuns": [

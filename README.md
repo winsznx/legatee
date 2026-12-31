@@ -148,7 +148,7 @@ Nobody's upstream repo was touched. The pull requests are on forks.
 | [dbos-inc/research-agent-prototype](https://github.com/dbos-inc/research-agent-prototype) at `6b80659` | `gemini-2.5-flash` to `gemini-3.5-flash-lite` | 12, all generated, without the search tool | None. The old model is gone | [10 hold, 2 broken](https://legatee-app.vercel.app/runs/7c255b4fc2) | [#2](https://github.com/winsznx/research-agent-prototype/pull/2) |
 | [smcady/Cairn](https://github.com/smcady/Cairn) at `10ced72` | `claude-sonnet-4-5-20250929` to `claude-sonnet-5-6` | 61, 4 from the repo | None. No Anthropic key | [Not run](https://legatee-app.vercel.app/runs/10ead616f1) | [#2](https://github.com/winsznx/Cairn/pull/2) |
 
-The full connect flow has run once on the live site, on 31 Dec 2026, from GitHub sign-in to [ask.py #2](https://github.com/winsznx/ask.py/pull/2), opened by the button. In that run 7 of 25 cases hold and 18 weren't run, because the judge couldn't answer in both orders.
+The full connect flow has run once on the live site, on 31 Dec 2026, from GitHub sign-in to [ask.py #2](https://github.com/winsznx/ask.py/pull/2), opened by the button. In [that run](https://legatee-app.vercel.app/runs/d5bd53435f) 7 of 25 cases hold and 18 weren't run, because the judge couldn't answer in both orders.
 
 With no old answers, `Holds` means only that the successor answered and the answer parses. In the last ask.py run the prompt edits didn't help, so none were kept. [The run before it](https://legatee-app.vercel.app/runs/014d1d1917) kept two and went from 19 holding to 20.
 
@@ -166,11 +166,11 @@ Every answer is parsed against a schema. These are all the calls in the saved ru
 | Agent and model | Calls | Fit the schema | Median | 95th percentile |
 | --- | --- | --- | --- | --- |
 | Drafter on gpt-6.2-sol | 18 | 18 | 3.3 s | 5.9 s |
-| Examiner on gemini-3.5-flash-lite | 100 | 99 | 13.6 s | 36.9 s |
-| Examiner on gemini-3.6-flash | 1 | 1 | 46.3 s | 46.3 s |
-| Collector on gpt-6-luna | 3 | 3 | 26.4 s | 30.4 s |
+| Examiner on gemini-3.5-flash-lite | 112 | 102 | 13.6 s | 36.9 s |
+| Examiner on gemini-3.6-flash | 10 | 1 | 46.3 s | 46.3 s |
+| Collector on gpt-6-luna | 5 | 5 | 26.4 s | 30.4 s |
 
-The judge's times include waiting for its turn on a free Gemini key. The one that didn't fit was refused for quota, and `gemini-3.6-flash` took over.
+The judge's times include waiting for its turn on a free Gemini key. Of the 19 judge calls that didn't fit, 18 were refused for quota and 1 timed out. All but one were in [the connect flow run](https://legatee-app.vercel.app/runs/d5bd53435f). `gemini-3.6-flash` takes over when the first judge is refused.
 
 ## Guardrails
 
