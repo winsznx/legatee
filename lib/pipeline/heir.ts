@@ -180,7 +180,7 @@ export async function checkTraining(slug: string, trainerRunId: string, trace: T
   if (run.status === "succeeded") {
     const { createdAt, completedAt } = run;
     const ms = createdAt && completedAt ? Date.parse(completedAt) - Date.parse(createdAt) : null;
-    trace.route(codeStep("Tutor", "Train the heir", { message: ms === null ? null : `${copy.run.trainer.adaption}, ${duration(ms)}`, durationMs: ms }));
+    trace.route(codeStep("Tutor", "Train the heir", { message: ms === null ? null : `${run.trainer}, ${duration(ms)}`, durationMs: ms }));
   }
   return run;
 }
