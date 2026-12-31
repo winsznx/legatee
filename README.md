@@ -236,6 +236,7 @@ The first commit is dated 30 Dec 2026, Lagos time. Nothing here existed before t
 - The research-agent call uses Google Search. The key used here can't, so its cases ran without it.
 - `gemini-2.5-flash` no longer answers new projects, so that repo has no old answers to compare with.
 - One case more or less holding between two runs is noise. The models don't answer the same way twice.
+- The judge for OpenAI pairs runs on a free Gemini key with a per-minute limit. When several people press "Re-run five cases live" at once, some cases come back `Not run`, and the page says the judge couldn't answer.
 - A judge is a model and can be wrong. Asking it in both orders catches some of that.
 
 **Keys and access**
