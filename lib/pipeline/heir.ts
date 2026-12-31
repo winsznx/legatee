@@ -89,11 +89,11 @@ export async function recordHeldOut(request: HeirRequest, key: string | undefine
           {
             preview: ({ text, error }) => error?.message ?? text,
             requestId: ({ requestId }) => requestId,
-            costUsd: ({ usage }) => (usage ? costOf(heir.oldModel.replace(/^ft:([^:]+).*/, "$1"), usage) : null),
+            costUsd: ({ usage }) => (usage ? costOf(heir.oldModel, usage) : null),
             failed: ({ error }) => error !== null,
           },
         );
-        if (reply.usage) budget.add(costOf(heir.oldModel.replace(/^ft:([^:]+).*/, "$1"), reply.usage) ?? 0);
+        if (reply.usage) budget.add(costOf(heir.oldModel, reply.usage) ?? 0);
         return reply;
       },
     });
