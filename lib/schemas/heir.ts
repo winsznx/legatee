@@ -87,8 +87,6 @@ export const ServingNumbers = z.object({
   rows: z.number().int(),
   p50Ms: z.number(),
   p95Ms: z.number(),
-  tokensPerSecond: z.number().nullable(),
-  memoryMb: z.number().nullable(),
   threads: z.number().int().nullable(),
 });
 export type ServingNumbers = z.infer<typeof ServingNumbers>;
@@ -108,7 +106,6 @@ export const HeirRecord = z.object({
   training: TrainingFileReport.nullable(),
   trainer: TrainerRun.nullable(),
   timeline: z.array(z.object({ at: z.string(), status: TrainerStatus, iterations: z.number().int() })),
-  credits: z.number().nullable(),
   parity: z.array(ParityRow),
   serving: ServingNumbers.nullable(),
   heirPrefix: z.string(),

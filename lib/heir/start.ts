@@ -45,7 +45,6 @@ export async function startHeir({ record, request, heldOut, candidates, testamen
       training: null,
       trainer: null,
       timeline: [],
-      credits: null,
       parity: [],
       serving: null,
       adapter: null,

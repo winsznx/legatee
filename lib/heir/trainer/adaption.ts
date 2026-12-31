@@ -30,8 +30,6 @@ const Experiment = z.looseObject({
   error: z.string().nullish(),
 });
 
-const Balance = z.looseObject({ available_credits: z.number() });
-
 const BaseModels = z.looseObject({
   models: z.array(
     z.looseObject({ id: z.string(), model_size: z.string().nullish(), training_types: z.array(z.string()).nullish() }),
@@ -103,15 +101,6 @@ export class AdaptionTrainer implements Trainer {
     });
     if (!response.ok || !response.body) throw new TrainerError(response.status, (await response.text()).slice(0, 1000));
     return response.body;
-  }
-
-  async credits(): Promise<number> {
-    const quote = await this.call(Balance, "/datasets/invent", {
-      dataset_prompt: "Short bank support questions",
-      rows: 100,
-      estimate: true,
-    });
-    return quote.available_credits;
   }
 
   async baseModels() {

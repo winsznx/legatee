@@ -276,8 +276,6 @@ export async function finishHeir(slug: string, trace: Trace): Promise<void> {
       rows: parity.length,
       p50Ms: percentile(times, 0.5),
       p95Ms: percentile(times, 0.95),
-      tokensPerSecond: null,
-      memoryMb: null,
       threads: 2,
     },
   });
