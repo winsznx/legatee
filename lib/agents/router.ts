@@ -58,7 +58,7 @@ export const routingTable: RoutingRow[] = [
     job: "Decides each case",
     model: `Code, then ${models.flashLite.id} for OpenAI pairs or ${models.luna.id} for Google and Anthropic pairs`,
     rule: "A judge runs only when every code check passes and the texts differ. It never shares a provider with the pair.",
-    fallback: models.flash.id,
+    fallback: `${models.flash.id}, or ${models.sol.id} for Google and Anthropic pairs`,
   },
   {
     agent: "Drafter",
