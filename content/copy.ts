@@ -4,6 +4,7 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count.toLoca
 
 export const site = {
   name: "Legatee",
+  url: "https://legatee-app.vercel.app",
   repo: "https://github.com/winsznx/legatee",
   source: "Source",
   skip: "Skip to the page",
@@ -98,6 +99,10 @@ export const scan = {
   title: "Scan a repo",
   placeholder: "https://github.com/owner/repo",
   submit: "Scan",
+  scanning: "Scanning",
+  inputLabel: "GitHub repo link",
+  result: "Inventory",
+  openTrace: "Open this run's trace",
   note: "Reads the repo. Runs nothing in it. Costs no model calls.",
   steps: {
     cloned: (repo: string, commit: string, read: number, skipped: number) =>
@@ -126,6 +131,7 @@ export const scan = {
     other: "other",
   },
   reroutedListed: (target: string, since: string) => `Listed as rerouted to ${target} since ${since}.`,
+  reroutedListedNow: (target: string) => `Listed as rerouted to ${target}.`,
   reroutedSeen: (asked: string, answered: string, at: string) => `Rerouted. Asked ${asked}, answered by ${answered} on ${at}.`,
   noSuccessor: (base: string, date: string) =>
     `No successor. Base ${base} shuts down ${date} and fine-tuning is closed.`,
@@ -138,6 +144,8 @@ export const scan = {
     none: (files: number) => `No model IDs found in ${plural(files, "file")}.`,
     tooLarge: "This repo is over 200 MB. Connect it and pick a folder.",
     busy: (running: number) => `${plural(running, "scan is", "scans are")} running. Yours is next.`,
+    failed: "The scan stopped before it finished. Try it again.",
+    offline: "The connection dropped. Try it again.",
     visitorLimit: (scans: number) => `You've run ${plural(scans, "scan")} this hour. Saved cases are still open.`,
     scheduleUnreachable: (provider: string, copyFrom: string) =>
       `Couldn't reach ${provider}'s schedule. Showing the copy from ${copyFrom}.`,
@@ -201,6 +209,7 @@ export const heir = {
       `Against the dataset's own labels: old model ${old} of ${total}, heir ${heirCount} of ${total}.`,
     columns: { input: "Input", old: "Old answer", heir: "Heir answer", check: "Failed check" },
   },
+  stamp: { of: "of", line: "held-out rows matched" },
   tryIt: { ask: "Ask both", askHeir: "Ask the heir", note: "Live calls to both models." },
   serving: "Served by llama.cpp on a Legatee host",
   shadow: {
