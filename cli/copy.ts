@@ -10,6 +10,7 @@ export const usage = {
   heading: "Usage",
   unknownCommand: (command: string) => `Unknown command: ${command}`,
   missing: (name: string) => `Missing ${name}.`,
+  notANumber: (name: string) => `${name} needs a number.`,
 } as const;
 
 export const scan = {
@@ -18,9 +19,13 @@ export const scan = {
 } as const;
 
 export const record = {
-  done: (recorded: number, total: number, model: string, cost: string) =>
-    `Recorded ${recorded} of ${total} rows from ${model}. Total cost ${cost}.`,
+  done: (recorded: number, total: number, model: string, cost: string | null) =>
+    `Recorded ${recorded} of ${total} rows from ${model}.${cost ? ` Total cost ${cost}.` : ""}`,
   noKey: "Set OPENAI_API_KEY to record.",
+  noPrice: (model: string) => `No price is known for ${model}, so --max-usd can't be kept.`,
+  refused: (provider: string, status: number, message: string, row: number) =>
+    `${provider} refused row ${row}: ${status}. ${message}`,
+  capped: (row: number) => `Spend cap reached. Stopping at row ${row}. Run again with a higher --max-usd to continue.`,
   modelGone: (status: number) =>
     `That model no longer answers: ${status}. A testament can't be recorded after the shutdown.`,
   rateLimited: (provider: string, seconds: number, row: number) =>
