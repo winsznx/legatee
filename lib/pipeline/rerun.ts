@@ -16,7 +16,7 @@ const order: Record<VerdictKind, number> = { broken: 0, changed: 1, disputed: 2,
 export async function rerunCases(migration: Migration, trace: Trace, budget: Budget): Promise<CaseResult[]> {
   const { provider, from, to, after, cases } = migration;
   const chosen = new Set([...after].sort((a, b) => order[a.verdict] - order[b.verdict]).slice(0, rerunSize).map((result) => result.caseId));
-  const context = await runnerContext({ pair: { provider, from, to } }, serverKeys(), trace, budget);
+  const context = await runnerContext({ pair: { provider, from, to } }, serverKeys(), cases, trace, budget);
   const original = cases.filter((replay) => chosen.has(replay.id));
   const moved = migratedCases(migration).filter((replay) => chosen.has(replay.id));
   trace.route(codeStep("Runner", "Call both models again", { message: `${original.length} cases on ${from} and ${to}` }));

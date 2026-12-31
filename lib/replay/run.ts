@@ -7,6 +7,7 @@ import type { CaseResult, JudgeOpinion, ProviderReply, RejectedParam, ReplayCase
 import type { SeenReroute } from "../schemas/scan";
 import type { BaselineKind, Provider } from "../schemas/status";
 import type { Trace } from "../trace/record";
+import { searchTool } from "../providers/google";
 import { takeGoogleSlot } from "../providers/pace";
 import { askModel, type ProviderKeys } from "./ask";
 import { firstFailure, sameContent } from "./checks";
@@ -26,6 +27,7 @@ export interface RunnerContext {
   trace: Trace;
   budget: Budget;
   rejected: Map<string, RejectedParam>;
+  withoutSearch: boolean;
   onReroute?: (seen: SeenReroute) => Promise<void>;
   onRejected?: (rule: RejectedParam) => Promise<void>;
 }
@@ -52,13 +54,14 @@ export async function callOnce(context: RunnerContext, model: string, replay: Re
   const { pair, keys, trace, budget, rejected } = context;
   const key = keys[pair.provider];
   if (!key) throw new Error(`No ${pair.provider} key`);
+  const tools = context.withoutSearch ? replay.tools.filter((tool) => tool.name !== searchTool) : replay.tools;
   const send = async (params: ReplayCase["params"]) => {
     budget.check();
     if (pair.provider === "google") await takeGoogleSlot();
     return trace.tool(
       "provider.call",
-      { model, case: replay.id, params, messages: replay.messages.length },
-      () => askModel(pair.provider, model, { ...replay, params }, key),
+      { model, case: replay.id, params, messages: replay.messages.length, tools: tools.map((tool) => tool.name) },
+      () => askModel(pair.provider, model, { ...replay, params, tools }, key),
       {
         preview: (reply) => reply.error?.message ?? (reply.text || JSON.stringify(reply.toolCalls)),
         requestId: (reply) => reply.requestId,

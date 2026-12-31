@@ -6,8 +6,10 @@ import { idEdits } from "../migrate/patch";
 import type { ProviderKeys } from "../replay/ask";
 import { buildCases, sitesFor } from "../replay/cases";
 import { replayAll, type Pair, type RunnerContext } from "../replay/run";
-import type { RejectedParam } from "../schemas/replay";
-import type { Migration } from "../schemas/run";
+import { searchIsRefused, searchRefused } from "../replay/search";
+import { searchTool } from "../providers/google";
+import type { CallTemplate, RejectedParam, ReplayCase } from "../schemas/replay";
+import type { Migration, UncheckedSite } from "../schemas/run";
 import type { Inventory } from "../schemas/scan";
 import type { BaselineKind } from "../schemas/status";
 import { baselineFor, latestRun, learnRejectedParam, rejectedParamsFor, saveBaseline, saveReroute } from "../store/queries";
@@ -37,7 +39,7 @@ export async function prepareCases(input: MigrateInput, trace: Trace, budget: Bu
   return { set, previousRun: set.reused ? (last?.id ?? null) : null };
 }
 
-export async function runnerContext(input: Pick<MigrateInput, "pair">, keys: ProviderKeys, trace: Trace, budget: Budget): Promise<RunnerContext> {
+export async function runnerContext(input: Pick<MigrateInput, "pair">, keys: ProviderKeys, cases: readonly ReplayCase[], trace: Trace, budget: Budget): Promise<RunnerContext> {
   const { pair } = input;
   const rules = await rejectedParamsFor([pair.from, pair.to]);
   return {
@@ -45,6 +47,7 @@ export async function runnerContext(input: Pick<MigrateInput, "pair">, keys: Pro
     keys,
     trace,
     budget,
+    withoutSearch: await searchIsRefused(pair, keys, cases, trace),
     rejected: new Map(rules.map((rule) => [`${rule.model}:${rule.param}`, rule])),
     onRejected: (rule: RejectedParam) => learnRejectedParam(rule),
     onReroute: (seen) => saveReroute(pair.provider, seen, trace.runId),
@@ -54,7 +57,7 @@ export async function runnerContext(input: Pick<MigrateInput, "pair">, keys: Pro
 export async function replayBefore(input: MigrateInput, prepared: Prepared, keys: ProviderKeys, trace: Trace, budget: Budget) {
   const { repo, pair, inventory } = input;
   const { set } = prepared;
-  const context = await runnerContext(input, keys, trace, budget);
+  const context = await runnerContext(input, keys, set.cases, trace, budget);
   const applied = [...context.rejected.values()].filter((rule) => rule.runId !== trace.runId);
   for (const rule of applied) {
     trace.memory({ action: "read", store: "rejected_params", detail: `Applied a known rule: ${rule.model} rejects \`${rule.param}\`.`, count: 1, fromRun: rule.runId });
@@ -79,6 +82,9 @@ export async function replayBefore(input: MigrateInput, prepared: Prepared, keys
   return { before, baselineRun };
 }
 
+const searchSites = (templates: readonly CallTemplate[], to: string): UncheckedSite[] =>
+  templates.flatMap(({ source, tools }) => (tools.some((tool) => tool.name === searchTool) ? [{ source, reason: searchRefused(to) }] : []));
+
 export async function migrate(
   input: MigrateInput,
   prepared: Prepared,
@@ -89,7 +95,7 @@ export async function migrate(
 ): Promise<Migration> {
   const { repo, fork, pair, inventory, texts, maxIterations } = input;
   const { set } = prepared;
-  const context = await runnerContext(input, keys, trace, budget);
+  const context = await runnerContext(input, keys, set.cases, trace, budget);
   const loop = await trace.tool(
     "files.patch",
     { from: pair.from, to: pair.to, files: Object.keys(texts).length },
@@ -118,7 +124,7 @@ export async function migrate(
     inventory,
     templates: set.templates,
     cases: set.cases,
-    unchecked: set.unchecked,
+    unchecked: [...set.unchecked, ...(context.withoutSearch ? searchSites(set.templates, pair.to) : [])],
     before,
     after: loop.after,
     patch: loop.patch,
