@@ -35,6 +35,11 @@ export async function runOwner(id: string): Promise<string | null> {
   return row?.owner ?? null;
 }
 
+export async function workflowOf(id: string): Promise<string | null> {
+  const [row] = await db().select({ workflowId: t.runs.workflowId }).from(t.runs).where(eq(t.runs.id, id));
+  return row?.workflowId ?? null;
+}
+
 export async function addCost(id: string, usd: number): Promise<number> {
   const day = new Date().toISOString().slice(0, 10);
   const [[row]] = await Promise.all([

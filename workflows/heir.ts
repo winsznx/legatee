@@ -16,8 +16,11 @@ import {
 } from "@/lib/pipeline/heir";
 import { siteUrl } from "@/lib/site";
 import { changeHeir, deleteProviderKey, updateRun } from "@/lib/store/queries";
-import { FatalError } from "workflow";
+import { HeirUnreachableError } from "@/lib/providers/heir";
+import { FatalError, RetryableError } from "workflow";
 import { traced } from "./trace";
+
+const readyPolls = 60;
 
 export async function heirWorkflow(request: HeirRequest) {
   "use workflow";
@@ -32,7 +35,10 @@ export async function heirWorkflow(request: HeirRequest) {
     while (!(await pollStep(request, trainerRunId))) await sleep("30s");
     await downloadStep(request, trainerRunId);
     await loadStep(request);
-    while (!(await readyStep(request))) await sleep("10s");
+    for (let asked = 0; !(await readyStep(request)); asked += 1) {
+      if (asked === readyPolls) throw new Error("The heir host didn't come back with the new adapter.");
+      await sleep("10s");
+    }
     for (let row = 0; row >= 0; ) row = await compareStep(request, row);
     await finishStep(request);
   } catch (error) {
@@ -101,8 +107,14 @@ readyStep.maxRetries = 5;
 
 async function compareStep(request: HeirRequest, from: number): Promise<number> {
   "use step";
-  return traced(request.runId, request, (trace, budget) => compareChunk(request, from, trace, budget));
+  try {
+    return await traced(request.runId, request, (trace, budget) => compareChunk(request, from, trace, budget));
+  } catch (error) {
+    if (error instanceof HeirUnreachableError) throw new RetryableError(error.message, { retryAfter: "30s" });
+    throw error;
+  }
 }
+compareStep.maxRetries = 10;
 
 async function finishStep(request: HeirRequest): Promise<void> {
   "use step";

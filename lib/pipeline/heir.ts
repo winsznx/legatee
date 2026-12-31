@@ -12,7 +12,7 @@ import { recordTestament } from "../heir/testament";
 import { AdaptionTrainer } from "../heir/trainer/adaption";
 import { buildTrainingFile, type Candidate } from "../heir/trainfile";
 import { parseJsonl, toJsonl } from "../jsonl";
-import { adapterStatus, askHeir, loadAdapter } from "../providers/heir";
+import { adapterStatus, askHeir, HeirUnreachableError, loadAdapter } from "../providers/heir";
 import { chat } from "../providers/openai";
 import { HeldOutRow, TestamentRow, TrainingRow, type HeirRecord, type ParityRow, type TrainerRun } from "../schemas/heir";
 import { putPrivate, readPrivate, streamPrivate } from "../store/files";
@@ -208,11 +208,16 @@ export async function hostReady({ adapter, slug }: HeirRequest, trace: Trace): P
   const { testament, heirPrefix } = await heirOf(slug);
   const [canary] = testament;
   if (!canary) throw new Error("The testament is empty");
-  const reply = await trace.tool("heir.ask", { adapter, canary: canary.row }, () => askHeir(adapter, [{ role: "user", content: renderPrompt(heirPrefix, [{ role: "user", content: canary.input }]) }]), {
-    preview: ({ text, error }) => error?.message ?? text,
-    failed: ({ error }) => error !== null,
-  });
-  if (reply.error) return false;
+  const reply = await trace
+    .tool("heir.ask", { adapter, canary: canary.row }, () => askHeir(adapter, [{ role: "user", content: renderPrompt(heirPrefix, [{ role: "user", content: canary.input }]) }]), {
+      preview: ({ text, error }) => error?.message ?? text,
+      failed: ({ error }) => error !== null,
+    })
+    .catch((error: unknown) => {
+      if (error instanceof HeirUnreachableError) return null;
+      throw error;
+    });
+  if (!reply || reply.error) return false;
   trace.route(codeStep("Steward", "Load the adapter and ask one row", { message: reply.text, durationMs: reply.latencyMs }));
   await changeHeir(slug, { state: "comparing", adapter, parity: [], serving: null });
   return true;
@@ -233,7 +238,7 @@ export async function compareChunk({ slug, adapter }: HeirRequest, from: number,
     return { row, reply, result: compareRow(row, reply) };
   });
   const unreachable = asked.find(({ reply }) => reply.error);
-  if (unreachable) throw new Error(`The heir host failed on row ${unreachable.row.row}: ${unreachable.reply.error?.message}`);
+  if (unreachable) throw new HeirUnreachableError(`The heir host failed on row ${unreachable.row.row}: ${unreachable.reply.error?.message}`);
   const settled = await settleMeaning(asked, trace, budget);
   const done = [...heir.parity.filter(({ row }) => !settled.some((result) => result.row === row)), ...settled].sort((a, b) => a.row - b.row);
   for (const result of settled.filter(({ matched }) => !matched)) trace.record("ParityRow", result);

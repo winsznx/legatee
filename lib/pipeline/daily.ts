@@ -1,4 +1,4 @@
-import { start } from "workflow/api";
+import { getRun, start } from "workflow/api";
 import { scheduleWorkflow } from "@/workflows/schedule";
 import { caseDefinitions, type CaseDefinition } from "../cases";
 import { pullFor } from "../github/pulls";
@@ -7,7 +7,7 @@ import { standin } from "../heir/standin";
 import { serverKeys } from "../replay/ask";
 import type { Run, RunStatus } from "../schemas/run";
 import { newId } from "../ids";
-import { attempts, createRun, readHeir, updateRun } from "../store/queries";
+import { attempts, createRun, readHeir, updateRun, workflowOf } from "../store/queries";
 import { startCase } from "./start-case";
 
 const apartSeconds = 360;
@@ -19,7 +19,7 @@ export async function daily(): Promise<void> {
   await start(scheduleWorkflow, [id]);
 
   const heir = await readHeir(standin.slug);
-  if (!heir || heir.heir.state === "failed") await startStandIn();
+  if (!heir || heir.heir.state === "failed" || (heir.heir.state !== "ready" && (await hasEnded(heir.heir.runId)))) await startStandIn();
 
   let waiting = 0;
   for (const definition of caseDefinitions) {
@@ -33,6 +33,13 @@ export async function daily(): Promise<void> {
       if (pull) await updateRun(last.id, { summary: { kind: "migrate", migration: { ...last.summary.migration, pull } } });
     }
   }
+}
+
+async function hasEnded(runId: string | null): Promise<boolean> {
+  const workflowId = runId && (await workflowOf(runId));
+  if (!runId || !workflowId || !["cancelled", "failed"].includes(await getRun(workflowId).status)) return false;
+  await updateRun(runId, { status: "stopped" });
+  return true;
 }
 
 function isSettled({ status, summary }: Run, { pair }: CaseDefinition): boolean {
