@@ -223,11 +223,12 @@ export async function hostReady({ adapter, slug }: HeirRequest, trace: Trace): P
   return true;
 }
 
-export const comparisonChunk = 40;
+export const comparisonChunk = 10;
 
 export async function compareChunk({ slug, adapter }: HeirRequest, from: number, trace: Trace, budget: Budget): Promise<number> {
   const heir = await heirOf(slug);
-  const rows = heir.testament.slice(from, from + comparisonChunk);
+  const compared = new Set(heir.parity.map(({ row }) => row));
+  const rows = heir.testament.slice(from, from + comparisonChunk).filter(({ row }) => !compared.has(row));
   const asked = await mapLimit(rows, 2, async (row) => {
     const reply = await trace.tool(
       "heir.ask",
@@ -237,13 +238,12 @@ export async function compareChunk({ slug, adapter }: HeirRequest, from: number,
     );
     return { row, reply, result: compareRow(row, reply) };
   });
+  const settled = await settleMeaning(asked.filter(({ reply }) => !reply.error), trace, budget);
+  for (const result of settled.filter(({ matched }) => !matched)) trace.record("ParityRow", result);
+  await changeHeir(slug, { parity: [...heir.parity, ...settled].sort((a, b) => a.row - b.row) });
   const unreachable = asked.find(({ reply }) => reply.error);
   if (unreachable) throw new HeirUnreachableError(`The heir host failed on row ${unreachable.row.row}: ${unreachable.reply.error?.message}`);
-  const settled = await settleMeaning(asked, trace, budget);
-  const done = [...heir.parity.filter(({ row }) => !settled.some((result) => result.row === row)), ...settled].sort((a, b) => a.row - b.row);
-  for (const result of settled.filter(({ matched }) => !matched)) trace.record("ParityRow", result);
-  await changeHeir(slug, { parity: done });
-  return from + rows.length < heir.testament.length ? from + rows.length : -1;
+  return from + comparisonChunk < heir.testament.length ? from + comparisonChunk : -1;
 }
 
 type Asked = { row: TestamentRow; reply: Awaited<ReturnType<typeof askHeir>>; result: ParityRow };
