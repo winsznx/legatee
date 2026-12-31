@@ -39,7 +39,9 @@ export default async function DocPageView({ params }: PageProps<"/docs/[slug]">)
             ))}
           </ul>
           <p className="mt-6">
-            {docs.limits} <a href={`${site.repo}#limits`}>{docs.readme}</a>
+            <a href={`${site.repo}#limits`} className="underline decoration-oxblood underline-offset-4">
+              {docs.limits}
+            </a>
           </p>
         </nav>
       </div>

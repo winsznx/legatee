@@ -642,7 +642,6 @@ export const pullRequest = {
 
 export const docs = {
   title: "Docs",
-  limits: "Known limits are in the README.",
-  readme: "Read the README",
+  limits: "Known limits are in the README",
   pages: docPages,
 } as const;
