@@ -225,9 +225,12 @@ export const cases = {
     `${model}, reading the ${oldFirst ? "old" : "new"} answer first: ${same ? "same meaning" : "different meaning"}.${span ? ` "${span}"` : ""}`,
   rerunning: "Calling both models",
   now: "Now:",
+  then: "Then:",
   saved: "Saved:",
   oldNow: "Old model, now",
   newNow: "New model, now",
+  oldThen: "Old model, then",
+  newThen: "New model, then",
   newSaved: "New model, saved",
   filters: { changed: "Changed", broken: "Broken", disputed: "Disputed" },
   migration: {
@@ -238,6 +241,8 @@ export const cases = {
     noParameters: "No parameter had to go.",
     noPrompts: "No prompt edit was kept.",
     diff: "The diff",
+    renamed: (model: string, param: string, name: string, sites: number) =>
+      `${model} rejects \`${param}\`. Renamed to \`${name}\` in ${plural(sites, "call site")}.`,
     rejected: (model: string, param: string, sites: number) =>
       `${model} rejects \`${param}\`. Removed in ${plural(sites, "call site")}.`,
   },
@@ -248,10 +253,11 @@ export const cases = {
   openTrace: "Open this run's trace",
   states: {
     retired: (model: string, date: string) =>
-      `${model} was retired on ${date}. No baseline exists, so each case is checked against the repo's own fixtures.`,
+      `${model} was retired on ${date} and no old answers exist, so a case can only show that the new model answers and that the answer parses.`,
     paused: (at: string) => `Live runs are resting. Here is the last one, from ${at}.`,
     unchanged: "Saved results are unchanged.",
     resting: "Live runs are resting.",
+    visitorLimit: (limit: number) => `You've run these cases ${plural(limit, "time")} this hour. Saved results are still open.`,
   },
 } as const;
 
@@ -306,6 +312,10 @@ export const heir = {
     matched: (matched: number, total: number) => `Heir matched the old model on ${matched} of ${total} held-out rows.`,
     againstLabels: (old: number, heirCount: number, total: number) =>
       `Against the dataset's own labels: old model ${old} of ${total}, heir ${heirCount} of ${total}.`,
+    outOfList: (count: number) => `${plural(count, "answer")} from the heir ${count === 1 ? "isn't" : "aren't"} one of the dataset's 77 intents.`,
+    successor: (model: string, matched: number, right: number, total: number, heirMatched: number) =>
+      `${model}, the replacement OpenAI lists, was given the same prompt and rows. It matched the old model on ${matched} of ${total} and the labels on ${right}. ${matched > heirMatched ? "That's closer than the heir got. The old model in this stand-in is a prompt, and a prompt can be handed to another model. What a real fine-tune learned in training can't." : "The heir is closer to the old model."}`,
+    again: (matched: number, total: number) => `Asked the same rows a second time, the old model agreed with itself on ${matched} of ${total}.`,
     byCheck: (count: number, check: string) => `${plural(count, "miss", "misses")} on the ${check.toLowerCase()} check.`,
     misses: (count: number, total: number) => (count ? `Every miss, all ${count}` : `${total} rows tested. None missed.`),
     columns: { input: "Input", old: "Old answer", heir: "Heir answer", check: "Failed check" },
@@ -318,16 +328,20 @@ export const heir = {
     noteHeir: "A live call to the heir.",
     label: "A message to the bank",
     asking: "Asking",
+    wait: (p50: string, p95: string) => `The heir runs on a small shared machine. Half its answers take up to ${p50} and a few take ${p95} or more.`,
     old: (model: string) => `Old model, ${model}`,
     heir: "The heir",
     same: "Same answer.",
     different: "Different answers.",
   },
+  weights: "Download the trained adapter",
   serving: "Served by llama.cpp on a Legatee host",
   servingNumbers: (rows: number, p50: string, p95: string, at: string) =>
     `Measured over ${plural(rows, "held-out row")}: half answered within ${p50}, 95 percent within ${p95}. ${at}.`,
   shadow: {
     pairs: (pairs: number, matched: number) => `${plural(pairs, "shadow pair")} received. ${matched} of ${pairs} agreed.`,
+    planned: (date: string) =>
+      `Once you merge the heir's pull request, the old model keeps answering your users until ${date} and the heir answers a sample of the same requests in the background.`,
     until: (date: string) =>
       `Shadow mode until ${date}. The old model answers your users. The heir answers the same requests in the background.`,
   },
@@ -371,8 +385,7 @@ export const schedule = {
   changes: "Changes since the last read",
   noChanges: (since: string) => `No changes since ${since}.`,
   seenLive: (at: string) => `Seen live ${at}`,
-  parseFailed: (provider: string, copyFrom: string) =>
-    `${provider}'s page changed shape. Using the copy from ${copyFrom} until the parser is fixed.`,
+  stale: (provider: string, copyFrom: string) => `${provider}'s page hasn't been read since ${copyFrom}, so this list may be out of date.`,
 } as const;
 
 export const run = {
@@ -469,14 +482,15 @@ export const memory = {
   holds: {
     snapshots: "Every fetch of a provider's schedule page, with its hash. The next read is compared with the last one.",
     baseline: "The old model's answers for each repo, by case hash. They stay usable after the model is gone.",
-    rejected_params: "Parameters a model has really refused, with the provider's own error. Known ones are left out before the first call.",
+    rejected_params: "Parameters a model has refused, with the provider's own error. The daily read sends gpt-6-luna one small test call per parameter to find them, and a migration adds any it runs into. If a case uses a known one, it's left out before the first call.",
   },
   saved: "Saved",
   used: "Used later",
+  notSaved: "Nothing has been saved yet.",
   notUsed: "No later run has used it yet.",
   movedDates: (provider: string, dates: number, since: string) => `${provider} moved ${plural(dates, "date")} since ${since}`,
   learned: (model: string, param: string, date: string, runs: number) =>
-    `${model} rejects \`${param}\`. Learned from a real 400 on ${date}${runs ? `, applied before the first call in ${plural(runs, "later run")}` : ""}.`,
+    `${model} rejects \`${param}\`. Learned from a 400 on ${date}${runs ? `, applied before the first call in ${plural(runs, "later run")}` : ""}.`,
 } as const;
 
 export const tools = {
@@ -508,8 +522,9 @@ export const tools = {
 
 export const guardrails = {
   title: "Guardrails",
-  totals: (pushes: number, merges: number, executed: number) =>
-    `${plural(pushes, "push", "pushes")} to a default branch. ${plural(merges, "merge")}. ${plural(executed, "file")} executed.`,
+  totals: (branches: number, pushes: number) =>
+    `${branches ? `The site has written ${plural(branches, "branch", "branches")}, ${pushes ? pushes.toLocaleString("en-US") : "none"} of them a default branch.` : "The site hasn't written a branch yet."} It has no code that merges, force pushes or runs a repo's files.`,
+  scripted: "The pull requests on the three case forks were opened from the author's machine with the same code, so they aren't in these counts.",
   latest: "Latest",
   never: "This rule hasn't had to step in yet.",
   tests: "See the test that triggers it.",
@@ -578,6 +593,8 @@ export const repoApp = {
   nothingPushed: "Nothing is pushed until you press this.",
   states: {
     notInstalled: "Install Legatee on this repo first.",
+    tooMany: (limit: number, scope: "visitor" | "day") =>
+      scope === "visitor" ? `You've started ${plural(limit, "run")} this hour. Wait for the next hour.` : "Legatee has started all the runs it can today. Try again tomorrow.",
     badRequest: "That request is missing something. Check the form and try again.",
     keyRefused: (provider: string, status: number) => `${provider} refused that key: ${status}.`,
     invalidLine: (line: number, reason: string) => `Line ${line}: ${reason}`,
@@ -610,10 +627,11 @@ export const pullRequest = {
     `${plural(total, "case")}. ${fromRepo} from the repo, ${generated} generated by Legatee and labelled.`,
   verdicts: (counts: Record<VerdictKind, number>) =>
     `${counts.holds} hold. ${counts.changed} changed. ${counts.broken} broken. ${counts.disputed} disputed.${counts.not_run ? ` ${counts.not_run} not run.` : ""}`,
+  alsoDying: (model: string, places: string, status: string) => `\`${model}\` at ${places} is also ${status}. This pull request doesn't move it.`,
   skipped: (count: number, reason: string) => `${plural(count, "case")} not run. ${reason}`,
   baseline: (path: string, answers: number) =>
     answers
-      ? `${plural(answers, "answer")} from the old model saved in \`${path}\`. The next migration compares against them.`
+      ? `${plural(answers, "answer")} from the old model saved in \`${path}\`. Legatee keeps a copy, and its next migration of this repo compares against them.`
       : "No old answers could be saved. The old model no longer answers.",
   heirNow: (model: string, date: string, provider: string, url: string) =>
     `\`${model}\` shuts down on ${date} and fine-tuning is closed, so it has no successor. [${provider}'s page](${url})`,

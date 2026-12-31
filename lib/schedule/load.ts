@@ -1,4 +1,3 @@
-import type { SnapshotRef } from "../schemas/scan";
 import type { ScheduleChange } from "../schemas/run";
 import type { ScheduleSnapshot } from "../schemas/schedule";
 import { Provider, type StatusKind } from "../schemas/status";
@@ -19,7 +18,7 @@ export interface ScheduleRow {
 export interface LoadedSchedule {
   snapshot: ScheduleSnapshot;
   rows: ScheduleRow[];
-  problem: SnapshotRef["problem"];
+  stale: boolean;
 }
 
 const staleAfter = 26 * 60 * 60_000;
@@ -50,7 +49,7 @@ async function read() {
   ]);
   const lists = pairs.flatMap(([snapshot]) =>
     snapshot
-      ? [{ snapshot, rows: rowsOf(snapshot, seen), problem: Date.now() - Date.parse(snapshot.fetchedAt) > staleAfter ? ("changed_shape" as const) : null }]
+      ? [{ snapshot, rows: rowsOf(snapshot, seen), stale: Date.now() - Date.parse(snapshot.fetchedAt) > staleAfter }]
       : [],
   );
   const changes: ScheduleChange[] = pairs.flatMap(([now, before]) => (now && before ? changesBetween(before, now) : []));
@@ -62,5 +61,5 @@ export async function loadSchedules() {
   const live = await read().catch(() => null);
   if (live?.lists.length) return live;
   const saved = await savedSnapshots();
-  return { lists: saved.map((snapshot) => ({ snapshot, rows: rowsOf(snapshot, new Map()), problem: null })), changes: [], since: null, replayed: true };
+  return { lists: saved.map((snapshot) => ({ snapshot, rows: rowsOf(snapshot, new Map()), stale: false })), changes: [], since: null, replayed: true };
 }

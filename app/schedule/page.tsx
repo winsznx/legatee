@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: copy.title };
 export default async function SchedulePage() {
   await connection();
   const { lists, changes, since, replayed } = await loadSchedules();
-  const shown: ProviderList[] = lists.map(({ snapshot, rows, problem }) => ({ provider: snapshot.provider, url: snapshot.url, fetchedAt: snapshot.fetchedAt, hash: snapshot.sha256.slice(0, 12), rows, problem }));
+  const shown: ProviderList[] = lists.map(({ snapshot, rows, stale }) => ({ provider: snapshot.provider, url: snapshot.url, fetchedAt: snapshot.fetchedAt, hash: snapshot.sha256.slice(0, 12), rows, stale }));
   return (
     <Page>
       <h1>{copy.title}</h1>

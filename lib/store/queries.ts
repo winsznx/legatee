@@ -1,10 +1,12 @@
-import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import type { HeirRecord, ShadowPair } from "../schemas/heir";
 import type { RejectedParam, SavedAnswer } from "../schemas/replay";
 import { Run, TraceEvent, type RunDocument, type RunKind, type RunStatus, type RunSummary } from "../schemas/run";
 import type { SeenReroute } from "../schemas/scan";
 import { ScheduleSnapshot } from "../schemas/schedule";
 import type { Provider } from "../schemas/status";
+import type { Payer } from "../guard/spend";
 import { db } from "./db";
 import * as t from "./schema";
 
@@ -40,20 +42,17 @@ export async function workflowOf(id: string): Promise<string | null> {
   return row?.workflowId ?? null;
 }
 
-export async function addCost(id: string, usd: number): Promise<number> {
+export async function addCost(id: string, usd: number, payer: Payer): Promise<void> {
+  await db()
+    .update(t.runs)
+    .set({ costUsd: sql`${t.runs.costUsd} + ${usd}` })
+    .where(eq(t.runs.id, id));
+  if (payer === "owner") return;
   const day = new Date().toISOString().slice(0, 10);
-  const [[row]] = await Promise.all([
-    db()
-      .update(t.runs)
-      .set({ costUsd: sql`${t.runs.costUsd} + ${usd}` })
-      .where(eq(t.runs.id, id))
-      .returning({ costUsd: t.runs.costUsd }),
-    db()
-      .insert(t.spend)
-      .values({ day, usd })
-      .onConflictDoUpdate({ target: t.spend.day, set: { usd: sql`${t.spend.usd} + ${usd}` } }),
-  ]);
-  return row?.costUsd ?? usd;
+  await db()
+    .insert(t.spend)
+    .values({ day, usd })
+    .onConflictDoUpdate({ target: t.spend.day, set: { usd: sql`${t.spend.usd} + ${usd}` } });
 }
 
 export async function spentToday(): Promise<number> {
@@ -94,11 +93,26 @@ export async function readRun(id: string): Promise<RunDocument | null> {
   return row ? { run: toRun(row), events: events.map(({ event }) => TraceEvent.parse(event)) } : null;
 }
 
-export async function latestRun(kind: RunKind, subject: string, status: RunStatus = "succeeded"): Promise<Run | null> {
+export const visitorEvents = "visitors";
+
+const byPublicRun = (runId: PgColumn) =>
+  exists(
+    db()
+      .select({ found: sql`1` })
+      .from(t.runs)
+      .where(and(eq(t.runs.id, runId), isNull(t.runs.owner))),
+  );
+
+const publicEvents = (kind: TraceEvent["kind"]) =>
+  and(eq(t.events.kind, kind), or(eq(t.events.runId, visitorEvents), byPublicRun(t.events.runId)));
+
+const ownedBy = (owner: string | null) => (owner ? eq(t.runs.owner, owner) : isNull(t.runs.owner));
+
+export async function latestRun(kind: RunKind, subject: string, owner: string | null = null): Promise<Run | null> {
   const [row] = await db()
     .select()
     .from(t.runs)
-    .where(and(eq(t.runs.kind, kind), eq(t.runs.subject, subject), eq(t.runs.status, status), isNull(t.runs.owner)))
+    .where(and(eq(t.runs.kind, kind), eq(t.runs.subject, subject), eq(t.runs.status, "succeeded"), ownedBy(owner)))
     .orderBy(desc(t.runs.startedAt))
     .limit(1);
   return row ? toRun(row) : null;
@@ -137,7 +151,7 @@ export async function latestEvents(kind: TraceEvent["kind"], limit: number): Pro
   const rows = await db()
     .select({ runId: t.events.runId, event: t.events.event })
     .from(t.events)
-    .where(eq(t.events.kind, kind))
+    .where(publicEvents(kind))
     .orderBy(desc(t.events.id))
     .limit(limit);
   return rows.map((row) => ({ runId: row.runId, event: TraceEvent.parse(row.event) }));
@@ -152,7 +166,7 @@ export async function latestEventsPerName(kind: TraceEvent["kind"], perName: num
       place: sql<number>`row_number() over (partition by ${t.events.name} order by ${t.events.id} desc)`.as("place"),
     })
     .from(t.events)
-    .where(eq(t.events.kind, kind))
+    .where(publicEvents(kind))
     .as("ranked");
   const rows = await db().select().from(ranked).where(sql`${ranked.place} <= ${perName}`).orderBy(desc(ranked.id));
   return rows.map((row) => ({ runId: row.runId, event: TraceEvent.parse(row.event) }));
@@ -162,21 +176,20 @@ export async function countEvents(kind: TraceEvent["kind"]): Promise<{ name: str
   return db()
     .select({ name: t.events.name, count: sql<number>`count(*)::int` })
     .from(t.events)
-    .where(eq(t.events.kind, kind))
+    .where(publicEvents(kind))
     .groupBy(t.events.name);
 }
 
-export async function writesMade(): Promise<{ pushes: number; merges: number; executed: number }> {
+export async function writesMade(): Promise<{ branches: number; pushes: number }> {
   const branch = sql`${t.events.event}->'data'->'input'->>'branch'`;
   const [row] = await db()
     .select({
+      branches: sql<number>`count(*) filter (where ${t.events.name} = 'github.branch')::int`,
       pushes: sql<number>`count(*) filter (where ${t.events.name} = 'github.branch' and ${branch} not like 'legatee/%')::int`,
-      merges: sql<number>`count(*) filter (where ${t.events.name} like '%merge%')::int`,
-      executed: sql<number>`count(*) filter (where ${t.events.name} like 'repo.%' and ${t.events.name} not in ('repo.clone', 'repo.read'))::int`,
     })
     .from(t.events)
-    .where(eq(t.events.kind, "tool"));
-  return row ?? { pushes: 0, merges: 0, executed: 0 };
+    .where(publicEvents("tool"));
+  return row ?? { branches: 0, pushes: 0 };
 }
 
 export async function countRoutedModels(): Promise<{ model: string | null; count: number }[]> {
@@ -184,7 +197,7 @@ export async function countRoutedModels(): Promise<{ model: string | null; count
   return db()
     .select({ model, count: sql<number>`count(*)::int` })
     .from(t.events)
-    .where(eq(t.events.kind, "route"))
+    .where(publicEvents("route"))
     .groupBy(model);
 }
 
@@ -199,7 +212,7 @@ export async function toolLatencies(): Promise<{ tool: string; calls: number; er
       p95: sql<number>`percentile_cont(0.95) within group (order by ${ms})`,
     })
     .from(t.events)
-    .where(eq(t.events.kind, "tool"))
+    .where(publicEvents("tool"))
     .groupBy(t.events.name)
     .orderBy(t.events.name);
 }
@@ -208,7 +221,7 @@ export async function sampleRecords(): Promise<{ type: string; runId: string; da
   const rows = await db()
     .selectDistinctOn([t.events.name], { type: t.events.name, runId: t.events.runId, event: t.events.event })
     .from(t.events)
-    .where(eq(t.events.kind, "record"))
+    .where(publicEvents("record"))
     .orderBy(t.events.name, desc(t.events.id));
   return rows.map(({ type, runId, event }) => ({ type, runId, data: event.data }));
 }
@@ -250,21 +263,29 @@ export async function saveBaseline(
     .onConflictDoNothing();
 }
 
-export async function rejectedParamsFor(models?: string[]): Promise<RejectedParam[]> {
+export async function rejectedParamsFor(models?: string[], runId = ""): Promise<RejectedParam[]> {
   const rows = await db()
     .select()
     .from(t.rejectedParams)
-    .where(models ? inArray(t.rejectedParams.model, models) : undefined);
+    .where(and(models && inArray(t.rejectedParams.model, models), or(eq(t.rejectedParams.runId, runId), byPublicRun(t.rejectedParams.runId))));
   return rows.map((row) => ({ ...row, learnedAt: iso(row.learnedAt) }));
 }
 
 export async function learnRejectedParam(rule: RejectedParam): Promise<void> {
-  await db().insert(t.rejectedParams).values(rule).onConflictDoNothing();
+  await db()
+    .insert(t.rejectedParams)
+    .values(rule)
+    .onConflictDoUpdate({ target: [t.rejectedParams.model, t.rejectedParams.param], set: rule });
 }
 
 export async function readHeir(slug: string): Promise<{ heir: HeirRecord; owner: string | null; keyHash: string | null } | null> {
   const [row] = await db().select().from(t.heirs).where(eq(t.heirs.slug, slug));
   return row ? { heir: row.heir, owner: row.owner, keyHash: row.keyHash } : null;
+}
+
+export async function heirOwner(slug: string): Promise<string | null> {
+  const [row] = await db().select({ owner: t.heirs.owner }).from(t.heirs).where(eq(t.heirs.slug, slug));
+  return row?.owner ?? null;
 }
 
 export async function publicHeirs(): Promise<HeirRecord[]> {
@@ -313,6 +334,10 @@ export async function readProviderKey(runId: string): Promise<{ provider: string
 
 export async function deleteProviderKey(runId: string): Promise<void> {
   await db().delete(t.providerKeys).where(eq(t.providerKeys.runId, runId));
+}
+
+export async function deleteProviderKeysBefore(moment: Date): Promise<void> {
+  await db().delete(t.providerKeys).where(lt(t.providerKeys.savedAt, moment.toISOString()));
 }
 
 export async function countUse(bucket: string, window: string): Promise<number> {

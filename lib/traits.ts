@@ -73,11 +73,8 @@ export const guardrailEvents = () =>
     (all) => {
       const events = kindOf(all, "guardrail").map(({ runId, at, event }) => ({ runId, at, ...event.data }));
       const calls = kindOf(all, "tool").map(({ event }) => event.data);
-      const writes = {
-        pushes: calls.filter(({ tool, input }) => tool === "github.branch" && !JSON.stringify(input).includes('"branch":"legatee/')).length,
-        merges: calls.filter(({ tool }) => tool.includes("merge")).length,
-        executed: calls.filter(({ tool }) => tool.startsWith("repo.") && tool !== "repo.clone" && tool !== "repo.read").length,
-      };
+      const branches = calls.filter(({ tool }) => tool === "github.branch");
+      const writes = { branches: branches.length, pushes: branches.filter(({ input }) => !JSON.stringify(input).includes('"branch":"legatee/')).length };
       return { writes, counts: tally(events.map((event) => event.rule)).map(([name, count]) => ({ name: name as string, count })), events };
     },
   );

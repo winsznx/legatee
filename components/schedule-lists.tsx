@@ -13,7 +13,7 @@ export interface ProviderList {
   fetchedAt: string;
   hash: string;
   rows: readonly ScheduleRow[];
-  problem: "unreachable" | "changed_shape" | null;
+  stale: boolean;
 }
 
 const first = 12;
@@ -31,7 +31,7 @@ function Column({ list, soon }: { list: ProviderList; soon: boolean }) {
       <p className="mt-1 text-[0.9rem] text-faded">
         {copy.fetchedAt(stamp(list.fetchedAt))} <a href={list.url}>{new URL(list.url).host}</a> <span className="typed">{list.hash}</span>
       </p>
-      {list.problem && <p className="mt-2 text-oxblood">{copy.parseFailed(providerNames[list.provider], stamp(list.fetchedAt))}</p>}
+      {list.stale && <p className="mt-2 text-oxblood">{copy.stale(providerNames[list.provider], stamp(list.fetchedAt))}</p>}
       <ul className="mt-3 border-t border-ink">
         {rows.slice(0, all ? undefined : first).map((row) => (
           <li key={row.modelId} className="border-b border-rule py-2.5">

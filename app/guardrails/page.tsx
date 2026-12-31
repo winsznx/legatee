@@ -17,7 +17,8 @@ export default async function GuardrailsPage() {
   const counts = new Map(value.counts.map(({ name, count }) => [name, count]));
   return (
     <Page>
-      <TraitHead title={copy.title} line={copy.totals(value.writes.pushes, value.writes.merges, value.writes.executed)} replayedAt={replayedAt} />
+      <TraitHead title={copy.title} line={copy.totals(value.writes.branches, value.writes.pushes)} replayedAt={replayedAt} />
+      <p className="mt-3 max-w-3xl text-faded">{copy.scripted}</p>
       {GuardrailRule.options.map((rule) => {
         const events = value.events.filter((event) => event.rule === rule).slice(0, 5);
         return (
