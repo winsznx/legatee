@@ -586,7 +586,7 @@ export const repoApp = {
     spendCap: "Spend cap",
     iterationCap: "Iteration cap",
     providerKey: "Provider key",
-    providerKeyNote: "Used for this run, then deleted.",
+    providerKeyNote: "Used for this run, then deleted. Legatee's own agents read the prompts too, on OpenAI and on Google's free tier, where Google may use them to improve its products.",
   },
   openPullRequest: "Open pull request",
   opening: "Opening",

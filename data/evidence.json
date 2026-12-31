@@ -28,27 +28,6 @@
       }
     ]
   },
-  "durability": {
-    "runId": "wrun_41MB21J3RT0GWH1AWYHPH9DZA2",
-    "steps": [
-      {
-        "step": "first",
-        "at": "2026-12-29T23:18:28.014Z",
-        "deployment": "dpl_3nC7eRyhFobCpL4LWu48SKFfXnNM"
-      },
-      {
-        "step": "second",
-        "at": "2026-12-29T23:18:28.115Z",
-        "deployment": "dpl_3nC7eRyhFobCpL4LWu48SKFfXnNM"
-      },
-      {
-        "step": "third",
-        "at": "2026-12-29T23:20:28.795Z",
-        "deployment": "dpl_3nC7eRyhFobCpL4LWu48SKFfXnNM"
-      }
-    ],
-    "redeployedWhileSleeping": true
-  },
   "sandboxScan": {
     "repo": "pengfeng/ask.py",
     "commit": "2d533fdde08ff38905057dc0ae0831943341a223",

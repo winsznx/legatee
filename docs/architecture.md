@@ -24,7 +24,7 @@ flowchart LR
 | Part | Where | Why |
 | --- | --- | --- |
 | Pages and routes | Next.js on Vercel | One deploy for the site and its API |
-| Migrations, heirs, schedule reads | Vercel Workflows, `workflows/` | A finished step is saved and not repeated, and waiting for a trainer costs nothing |
+| Migrations, heirs, schedule reads | Vercel Workflows, `workflows/` | A finished step is saved, and a run that waits for a trainer sleeps between checks |
 | Repo checkouts | Vercel Sandbox, `lib/scan/checkout.ts` | A microVM that can reach GitHub and nothing else |
 | Records | Neon Postgres, `lib/store/` | Runs, events, snapshots, heirs |
 | Files | Vercel Blob, private | Schedule pages, testaments, training files, checkpoints |
@@ -46,7 +46,7 @@ flowchart LR
 2. `lib/heir/testament.ts` records the old model's answer to each one.
 3. `lib/heir/trainfile.ts` drops duplicates, empty answers and rows close to a held-out row.
 4. `lib/heir/trainer/adaption.ts` uploads the file and starts an AutoScientist run. The workflow sleeps 30 seconds between polls.
-5. The checkpoint goes to Blob. The heir host downloads it with a signed address, converts the adapter to GGUF and restarts one service.
+5. The checkpoint goes to Blob. The heir host downloads it with a signed address, converts the adapter to GGUF and restarts one service. The trained adapter can be downloaded by the person who owns the heir.
 6. `lib/pipeline/heir.ts` asks the heir every held-out row and stores each comparison.
 
 ## The trace
@@ -57,7 +57,7 @@ Every tool call, routing decision, typed record, memory read or write and refusa
 
 - Schedule snapshots, so a moved date shows up as a change.
 - Replay cases and the old model's answers, per repo. A call site whose code hasn't changed keeps its cases.
-- Parameters a model has rejected, with the provider's error. They're dropped before the first call next time.
+- Parameters a model has rejected, with the provider's error. A case that uses one runs without it, or with the name the error suggests.
 
 ## Trust
 

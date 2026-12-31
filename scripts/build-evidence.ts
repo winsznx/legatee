@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { caseDefinitions } from "../lib/cases";
+import { standInRivals } from "../lib/heir/rivals";
 import { countParity, missesOf, percentile } from "../lib/heir/parity";
 import { countVerdicts } from "../lib/replay/verdict";
 import type { RunDocument } from "../lib/schemas/run";
@@ -78,6 +79,9 @@ const evidence = z.record(z.string(), z.unknown()).parse(JSON.parse(await readFi
 const [runs, heirs] = await Promise.all([savedRuns(), savedHeirs()]);
 const latest = runs.flatMap(caseOf).filter(({ slug }, index, all) => all.findIndex((other) => other.slug === slug) === index);
 
+const standIn = heirs.find((heir) => heir.standIn);
+const intents = new Set(standIn?.testament.map(({ label }) => label?.toLowerCase()));
+
 const built = {
   ...evidence,
   cases: latest,
@@ -95,6 +99,10 @@ const built = {
     serving: heir.serving,
     pull: heir.pull,
   })),
+  standInRivals: standIn && {
+    ...(await standInRivals(standIn.testament)),
+    heirAnswersOutsideTheIntents: standIn.parity.filter(({ heir }) => !intents.has(heir.toLowerCase())).length,
+  },
   agents: agentsOf(runs),
   failedRuns: runs.filter(({ run }) => run.status === "failed").map(({ run }) => ({ run: run.id, kind: run.kind, error: run.error })),
 };

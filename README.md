@@ -1,6 +1,6 @@
 Legatee finds every model your code calls that is about to be shut down, proves a successor on your own prompts, and trains an heir for the fine-tune that has none.
 
-On 31 Dec 2026 the old model answered 300 held-out rows for the last recorded time. The heir, trained on Adaption on 1,200 rows, matched it on 243 of them. The 57 misses are [listed here](https://legatee-app.vercel.app/heir/banking77#misses). This case is a stand-in: the old model is `gpt-4.1-mini` with a fixed task prompt on the public Banking77 dataset, not a customer's fine-tune.
+On 31 Dec 2026 the old model answered 300 held-out rows for the last recorded time. The heir, trained on Adaption on 1,200 rows, matched it on 243 of them. The 57 misses are [listed here](https://legatee-app.vercel.app/heir/banking77#misses). `gpt-6-luna`, the replacement OpenAI lists, matched it on 259 when given the same prompt. This case is a stand-in: the old model is `gpt-4.1-mini` with a fixed task prompt on the public Banking77 dataset, not a customer's fine-tune. A prompt can be handed to a new model, which is why the replacement does well here. What a real fine-tune learned in training can't be.
 
 [![ci](https://github.com/winsznx/legatee/actions/workflows/ci.yml/badge.svg)](https://github.com/winsznx/legatee/actions/workflows/ci.yml)
 
@@ -9,7 +9,7 @@ On 31 Dec 2026 the old model answered 300 held-out rows for the last recorded ti
 Live: **https://legatee-app.vercel.app**
 
 1. Open the site. The heir's result is on the first screen.
-2. Press "Open the heir case", tap a sample, press "Ask both". The old model's answer appears beside the heir's. Scroll to the misses.
+2. Press "Open the heir case", tap a sample, press "Ask both". The old model's answer appears beside the heir's, usually within 30 seconds. Scroll to the misses.
 3. Open [the ask.py case](https://legatee-app.vercel.app/cases/ask-py), read the inventory and the evidence table, and press "Re-run five cases live".
 4. Paste any public repo into [Scan a repo](https://legatee-app.vercel.app/scan).
 5. Press "Open this run's trace" and go through the five tabs.
@@ -112,11 +112,11 @@ The router is code. It picks who handles a step from the step's type and the pro
 
 **Checks.** answered, format, tool call, keys, label, refusal and length, in [`lib/replay/checks.ts`](lib/replay/checks.ts). A judge is asked only when all of them pass and the texts still differ. It sees the pair twice, once in each order, and two different answers make the case `Disputed`.
 
-**The migration loop.** [`lib/migrate/loop.ts`](lib/migrate/loop.ts) swaps the ID, drops parameters the successor rejects with the provider's error as the reason, and tries prompt edits. An edit stays only if more cases hold with it. It stops after 4 rounds, 20 files, 400 lines or the spend cap.
+**The migration loop.** [`lib/migrate/loop.ts`](lib/migrate/loop.ts) swaps the ID, drops parameters the successor rejects with the provider's error as the reason, and tries prompt edits. A parameter whose error names a replacement is renamed. Cases a parameter broke run again without it. An edit stays only if more cases hold with it. It stops after 4 rounds, 20 files, 400 lines or the spend cap.
 
-**The heir.** [`workflows/heir.ts`](workflows/heir.ts) sets held-out rows aside with a seeded hash, records the old model's answers, removes training rows that are close to a held-out one, trains on Adaption AutoScientist, loads the adapter into llama.cpp on a small host and asks it every held-out row. The pull request adds a wrapper in [Python](lib/heir/shadow/legatee_shadow.py) or [TypeScript](lib/heir/shadow/legatee-shadow.ts) that keeps the old model answering until the cutover date.
+**The heir.** [`workflows/heir.ts`](workflows/heir.ts) records the old model's answers to the held-out rows, removes training rows that are close to one of them, trains on Adaption AutoScientist, loads the adapter into llama.cpp on a small host and asks it every held-out row. The pull request adds a wrapper in [Python](lib/heir/shadow/legatee_shadow.py) or [TypeScript](lib/heir/shadow/legatee-shadow.ts) that keeps the old model answering until the cutover date. For an uploaded file, [`lib/heir/chatfile.ts`](lib/heir/chatfile.ts) picks the held-out rows with a seeded hash. The stand-in's rows were picked the same way, before training, by [`scripts/banking77.py`](scripts/banking77.py).
 
-Finished steps are saved, so a run picks up where it was after a deploy or a crash, and waiting for a trainer costs nothing. [`docs/architecture.md`](docs/architecture.md) has the full description.
+The runs are Vercel Workflows: each finished step is saved, and a run that's waiting for the trainer sleeps between checks. [`docs/architecture.md`](docs/architecture.md) has the full description.
 
 ## Evidence
 
@@ -132,8 +132,10 @@ Finished steps are saved, so a run picks up where it was after a deploy or a cra
 | Training file | 1,200 rows, all answered by the old model. 68 rows near a held-out one were removed before that |
 | Trainer | Adaption AutoScientist on `Qwen/Qwen3.5-2B`, 1 iteration, 16 min 15 s |
 | Adaption's own win rate | 0.64 |
-| Matched the old model | 243 of 300 |
+| Matched the old model | 243 of 300. 26 of the 57 misses aren't valid intents, such as `top_up` |
 | Against the dataset's labels | Old model 237 of 300, heir 214 of 300 |
+| The listed replacement | `gpt-6-luna` with the same prompt matched the old model on 259 of 300 and the labels on 248 |
+| The old model against itself | 297 of 300 on a second pass |
 | Speed on the heir host | Half the rows answered within 12.4 s, 95 percent within 28.3 s, on 2 shared CPU cores with 1.3 GB of memory |
 
 ### Three public repos
@@ -153,8 +155,7 @@ A case that doesn't hold is written out in full on its page and in its pull requ
 ### Seen live
 
 - Asked for `gemini-3.7-flash`, answered by `gemini-3.8-flash`, 31 Dec 2026 09:54 UTC, request `YCY2a-ZNi8PF0g_g55LgBg`. It's in [this run](https://legatee-app.vercel.app/runs/862df5d431).
-- `gpt-6-luna` refuses `temperature` when it's set to anything but 1. Legatee stored the 400 and drops the parameter before the first call now. It's on [/memory](https://legatee-app.vercel.app/memory).
-- A run slept for two minutes through a new deploy of the site, and no finished step ran again.
+- `gpt-6-luna` refuses `temperature` when it's set to anything but 1. The daily read learned that from a test call and stored the 400, so a migration that meets the parameter leaves it out. It's on [/memory](https://legatee-app.vercel.app/memory).
 
 ### Agent models
 
@@ -177,10 +178,11 @@ Each one has a test that triggers it.
 | --- | --- | --- |
 | Pull requests only, on `legatee/` branches | [`lib/github/pr.ts`](lib/github/pr.ts) | [`pull-request.test.ts`](tests/guard/pull-request.test.ts) |
 | No pull request on a repo that hasn't installed the App | [`lib/github/pr.ts`](lib/github/pr.ts) | [`pull-request.test.ts`](tests/guard/pull-request.test.ts) |
-| Nothing from a scanned repo is run | [`lib/scan/checkout.ts`](lib/scan/checkout.ts) | [`inspect.test.ts`](tests/scan/inspect.test.ts) |
+| Nothing from a scanned repo is run | [`lib/scan/checkout.ts`](lib/scan/checkout.ts) | [`checkout.test.ts`](tests/scan/checkout.test.ts) |
 | Secret files skipped, key-shaped text cut | [`lib/scan/secrets.ts`](lib/scan/secrets.ts), [`lib/guard/redact.ts`](lib/guard/redact.ts) | [`guard.test.ts`](tests/guard/guard.test.ts) |
-| No edit outside the inventory, 20 files and 400 lines at most | [`lib/migrate/patch.ts`](lib/migrate/patch.ts) | [`patch.test.ts`](tests/migrate/patch.test.ts) |
+| No edit outside the inventory, 20 files and 400 lines at most | [`lib/migrate/patch.ts`](lib/migrate/patch.ts) | [`loop.test.ts`](tests/migrate/loop.test.ts) |
 | Spend capped per run and per day | [`lib/guard/spend.ts`](lib/guard/spend.ts) | [`guard.test.ts`](tests/guard/guard.test.ts) |
+| Runs on connected repos stay off the public pages | [`lib/store/queries.ts`](lib/store/queries.ts) | [`private.test.ts`](tests/store/private.test.ts), in CI against Postgres |
 | One wait on a 429, then stop | [`lib/replay/run.ts`](lib/replay/run.ts) | [`replay.test.ts`](tests/checks/replay.test.ts) |
 | One retry when an answer doesn't fit its schema | [`lib/agents/model.ts`](lib/agents/model.ts) | [`agents.test.ts`](tests/guard/agents.test.ts) |
 | Files over 1 MB skipped and listed | [`lib/scan/inspect.ts`](lib/scan/inspect.ts) | [`guard.test.ts`](tests/guard/guard.test.ts) |
@@ -216,10 +218,13 @@ The first commit is dated 30 Dec 2026, Lagos time. Nothing here existed before t
 
 **The heir**
 - The heir case is a stand-in. `gpt-4.1-mini` with a fixed prompt plays the part of a fine-tune, because I don't have one.
+- On this stand-in the listed replacement beats the heir. Try that first if your model's behaviour is all in its prompt. The case for an heir is a fine-tune whose behaviour isn't, and I haven't been able to show one.
 - A match rate says how close the heir is to the old model on those rows. It doesn't say the heir is right.
 - Adaption's win rate is Adaption's own measure.
-- It runs on one small shared machine and takes seconds to answer. That host serves one base model, so `Qwen/Qwen3.5-2B` is the only one you can pick on the site.
+- An 81 percent match isn't enough to switch over blind. That's what the misses and shadow mode are for.
+- It runs on one small shared machine, takes 12 seconds for half its answers and has no second machine behind it. After the cutover date the wrapper has no fallback. That host serves one base model, so `Qwen/Qwen3.5-2B` is the only one you can pick on the site.
 - Adaption is the only trainer, and it needs at least 1,000 rows.
+- No heir pull request has been opened yet, so shadow mode has only been run in tests.
 - The heir's pull request adds the wrapper. It doesn't edit your call sites.
 - The wrapper sends sampled requests to Legatee: the messages, the old answer and the heir's answer. Set the rate to 0 to send nothing.
 
@@ -230,7 +235,13 @@ The first commit is dated 30 Dec 2026, Lagos time. Nothing here existed before t
 - There was no Anthropic key, so Cairn's move is listed and wasn't tested. Its page says so, and the agents run on OpenAI and Google models.
 - The research-agent call uses Google Search. The key used here can't, so its cases ran without it.
 - `gemini-2.5-flash` no longer answers new projects, so that repo has no old answers to compare with.
+- One case more or less holding between two runs is noise. The models don't answer the same way twice.
 - A judge is a model and can be wrong. Asking it in both orders catches some of that.
+
+**Keys and access**
+- On a connected repo the replays run on your key. The agents that read the repo, judge answers and draft edits run on Legatee's OpenAI and Gemini keys. The Gemini key is on the free tier, where Google may use what it's sent to improve its products. Don't connect a repo whose prompts are confidential.
+- A model with no known price counts at the dearest listed rate.
+- The GitHub webhook checks its signature and does nothing else.
 
 **The schedule**
 - Three providers are covered: OpenAI, Anthropic and Google.
@@ -241,3 +252,4 @@ The first commit is dated 30 Dec 2026, Lagos time. Nothing here existed before t
 **Testing**
 - Nobody outside the project had used it when this was written.
 - The connect flow, from sign-in to a pull request with your own key, has unit tests for its parts and hasn't been walked end to end on the live site.
+- The three case pull requests were opened from my machine by a script that calls [`lib/github/migration-pr.ts`](lib/github/migration-pr.ts), the code the button calls.
