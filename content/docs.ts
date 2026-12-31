@@ -301,14 +301,22 @@ Any Linux machine with 2 CPU cores and 3 GB of free memory can serve a 2B model.
 curl https://legatee-app.vercel.app/runs/<id>.json
 \`\`\`
 
-\`\`\`json
-{
-  "run": { "id": "", "kind": "scan", "subject": "", "status": "succeeded", "startedAt": "", "finishedAt": "", "costUsd": 0, "summary": {}, "error": null },
-  "events": [{ "kind": "tool", "at": "", "data": {} }]
-}
-\`\`\`
+| Key | What it holds |
+| --- | --- |
+| \`run\` | The subject, status, times, cost and result |
+| \`label\` | \`Replayed run\` when the page shows a saved copy, otherwise null |
+| \`routing\` | Which agent or model handled each step, and the rule that chose it |
+| \`records\` | Typed records by name, such as \`ReplayCase\` and \`CaseResult\` |
+| \`memory\` | What the run read from earlier runs and what it saved |
+| \`tools\` | Every call with its input, output hash, duration and cost |
+| \`guardrails\` | What was refused or stopped, and why |
 
-\`kind\` on an event is \`route\`, \`record\`, \`memory\`, \`tool\` or \`guardrail\`, one for each tab. The zod schemas are in \`lib/schemas/\`, and \`RunDocument\` in \`lib/schemas/run.ts\` describes the whole file.
+The zod schemas behind these are in \`lib/schemas/\`. An heir and the schedule have the same kind of address:
+
+\`\`\`bash
+curl https://legatee-app.vercel.app/heir/banking77.json
+curl https://legatee-app.vercel.app/schedule.json
+\`\`\`
 
 ## From the CLI
 
