@@ -75,7 +75,7 @@ export function Rerun({ slug, saved, last }: { slug: string; saved: readonly Cas
                   <li key={result.caseId} className="border-b border-rule py-3">
                     <p className="flex flex-wrap gap-x-6">
                       <span>
-                        {copy.now} <Verdict kind={result.verdict} />
+                        {shown.replayed ? copy.then : copy.now} <Verdict kind={result.verdict} />
                       </span>
                       {before && (
                         <span className="text-faded">
@@ -87,8 +87,8 @@ export function Rerun({ slug, saved, last }: { slug: string; saved: readonly Cas
                     <div className="mt-2 grid gap-4 md:grid-cols-3">
                       {(
                         [
-                          [copy.oldNow, result.old],
-                          [copy.newNow, result.next],
+                          [shown.replayed ? copy.oldThen : copy.oldNow, result.old],
+                          [shown.replayed ? copy.newThen : copy.newNow, result.next],
                           [copy.newSaved, before?.next ?? null],
                         ] as const
                       ).map(([title, reply]) => (

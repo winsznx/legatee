@@ -13,6 +13,7 @@ export interface HomeData {
   inventory: CaseRun | null;
   pull: CaseRun | null;
   reroute: SeenReroute;
+  rerouteReplayed: boolean;
 }
 
 export async function loadHome(): Promise<HomeData> {
@@ -22,5 +23,5 @@ export async function loadHome(): Promise<HomeData> {
     seenReroutes().then((seen) => [...seen.values()], () => []),
   ]);
   const latest = reroutes.sort((a, b) => b.at.localeCompare(a.at))[0];
-  return { heir, inventory, pull: inventory?.migration.pull ? inventory : null, reroute: latest ?? savedReroute };
+  return { heir, inventory, pull: inventory?.migration.pull ? inventory : null, reroute: latest ?? savedReroute, rerouteReplayed: !latest };
 }

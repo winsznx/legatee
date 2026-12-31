@@ -19,7 +19,7 @@ pnpm install
 pnpm legatee scan ../your-repo
 \`\`\`
 
-You need Node 22.19 or later and pnpm. The last line of the output names the ID that dies first:
+You need Node 22.19 or later and pnpm. The last line of the output names the ID that dies first. An example:
 
 \`\`\`text
 14 model IDs. 5 dying, first on Jan 14, 2027 (gpt-4.1-mini in src/classify.ts:41).
@@ -118,7 +118,7 @@ If every check passes and the two texts still differ, a judge compares their mea
 
 1. Every case runs on the old model and on the successor.
 2. Code swaps the ID in every file of the inventory that names it.
-3. If the successor rejected a parameter, code removes that parameter from the call and quotes the provider's error as the reason. The rule is remembered, so later runs drop it before their first call.
+3. If the successor rejected a parameter, code removes that parameter from the call, or renames it when the error names a replacement, and quotes the provider's error as the reason. The cases it broke run again. The rule is remembered, so later runs drop the parameter before their first call.
 4. For cases that are Changed or Broken, the Drafter, a model, proposes prompt edits, each tied to the case IDs it's meant to fix.
 5. The affected cases run again on the edited code.
 
@@ -130,6 +130,8 @@ Steps 3 to 5 repeat until nothing is Changed or Broken, or until a limit is reac
 | Files changed | 20 |
 | Lines changed | 400 |
 | Spend per run | The cap you set |
+
+The daily cap on Legatee's own keys also applies. The agents that read the repo, judge answers and draft edits run on those keys. The replays run on yours.
 
 An edit to a file outside the inventory is refused and recorded on [Guardrails](/guardrails). Cases that still don't hold at the end are written into the pull request in full, with both answers.`,
   },
@@ -203,6 +205,7 @@ If a Legatee pull request for the same change is already open, you get its numbe
     body: `Open [Guardrails](/guardrails) to see each rule with the events that triggered it.
 
 - Pull requests only. No push to a default branch, no merge, no force push.
+- A pull request on a connected repo needs push access to it.
 - Forks for repos you don't own. Nothing is posted on an upstream repo.
 - Nothing from a scanned repo is installed, imported or run. The clone happens in a sandbox whose network reaches GitHub and nothing else.
 - Secret files, such as \`.env\` and private keys, are skipped by name. Strings shaped like keys are redacted before any text is stored or sent to a model.
@@ -214,7 +217,7 @@ If a Legatee pull request for the same change is already open, you get its numbe
 
 ## Visitor limits
 
-Per visitor, per hour: 10 scans, 5 live re-runs and 10 uses of Ask both.`,
+Per visitor, per hour: 10 scans, 20 live re-runs and 10 uses of Ask both. Signed in, per hour: 10 migrations and 2 heirs.`,
   },
   cli: {
     title: "The CLI",
@@ -244,9 +247,11 @@ Sends each input to the old model and writes one line per answer. \`--in\` has o
 
 \`\`\`bash
 export LEGATEE_HEIR_KEY=your-heir-key
-pnpm legatee compare --testament data/heir/banking77/testament.jsonl \\
-  --heir https://legatee-app.vercel.app/heir/banking77/v1
+pnpm legatee compare --testament testament.jsonl \\
+  --heir https://legatee-app.vercel.app/heir/<slug>/v1
 \`\`\`
+
+You get the key when you train an heir. The Banking77 stand-in's key isn't given out, so try that one with Ask both on [its page](/heir/banking77).
 
 Asks any OpenAI-shaped endpoint every row of the testament and prints the count and every miss. \`--model\` sets the model name and \`--system\` adds a system message, if your endpoint needs them. Leave the key out for an endpoint that doesn't check one.
 
@@ -281,7 +286,7 @@ Copy \`.env.example\` to \`.env\` and fill in what you want to turn on:
 | \`ANTHROPIC_API_KEY\` | Replays of Claude calls |
 | \`ADAPTION_API_KEY\` | Training an heir |
 | \`GITHUB_APP_ID\`, \`GITHUB_APP_PRIVATE_KEY\`, \`GITHUB_APP_CLIENT_ID\`, \`GITHUB_APP_CLIENT_SECRET\` | Sign-in and pull requests |
-| \`GITHUB_WEBHOOK_SECRET\` | Checking GitHub's webhook calls |
+| \`GITHUB_WEBHOOK_SECRET\` | Checking the signature on GitHub's webhook calls. Nothing is started by one |
 | \`SESSION_SECRET\`, \`KEY_ENCRYPTION_SECRET\` | Sessions, and encrypting pasted provider keys |
 | \`HEIR_HOST_URL\`, \`HEIR_HOST_TOKEN\` | Your heir host |
 | \`LEGATEE_RUN_CAP_USD\`, \`LEGATEE_DAILY_CAP_USD\` | Spend caps |

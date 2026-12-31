@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { bySeverity } from "@/components/inventory-table";
 import { Label, Status, Verdict } from "@/components/marks";
 import { Stamp } from "@/components/stamp";
-import { heir as heirCopy, home, site } from "@/content/copy";
+import { heir as heirCopy, home, labelWords, site } from "@/content/copy";
 import { longDate, stamp } from "@/lib/format";
 import { countParity, missesOf } from "@/lib/heir/parity";
 import { loadHome } from "@/lib/home";
@@ -29,7 +29,7 @@ function Claim({ label, claim, line, children }: { label: string; claim: string;
 
 export default async function HomePage() {
   await connection();
-  const { heir: found, inventory, pull, reroute } = await loadHome();
+  const { heir: found, inventory, pull, reroute, rerouteReplayed } = await loadHome();
   const heir = found?.heir;
   const parity = heir && heir.parity.length === heir.testament.length ? heir.parity : [];
   const counts = countParity(parity);
@@ -155,7 +155,7 @@ export default async function HomePage() {
           <dd className="text-[clamp(1.45rem,0.5rem+4.6vw,4.4rem)] leading-tight font-bold">{reroute.answeredBy}</dd>
           <dd className="mt-3 text-[0.9rem]">
             {stamp(reroute.at)}
-            {reroute.requestId && <>, {home.reroute.request(reroute.requestId)}</>}
+            {reroute.requestId && <>, {home.reroute.request(reroute.requestId)}</>} {rerouteReplayed && <span className="border border-paper px-1.5">{labelWords.replayed}</span>}
           </dd>
         </dl>
         <div className="lg:self-end lg:text-right">
@@ -183,7 +183,8 @@ export default async function HomePage() {
                 <p className="text-lg">
                   <a href={pull.migration.pull.url}>
                     {pull.migration.pull.repo} #{pull.migration.pull.number}
-                  </a>
+                  </a>{" "}
+                  {pull.replayed && <Label kind="replayed" />}
                 </p>
                 <p className="typed mt-1">
                   {pull.migration.from} to {pull.migration.to}

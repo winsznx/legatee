@@ -71,7 +71,7 @@ export function RunTabs({ initial }: { initial: LoadedRun }) {
           <p className="typed">{run.error}</p>
         </div>
       )}
-      <div role="tablist" aria-label={copy.tabsLabel} className="mt-8 flex gap-x-5 overflow-x-auto border-b border-ink">
+      <div role="tablist" aria-label={copy.tabsLabel} className="mt-8 flex flex-wrap gap-x-5 border-b border-ink">
         {tabs.map((name) => (
           <button
             key={name}

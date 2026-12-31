@@ -25,7 +25,7 @@ test("a case: inventory, evidence and five cases run live", async ({ page }) => 
   await fits(page);
   await page.getByRole("button", { name: cases.rerun }).click();
   await expect(page.getByRole("button", { name: cases.rerun })).toBeEnabled({ timeout: 90_000 });
-  await expect(page.getByText(cases.states.unchanged)).toHaveCount(0);
+  await expect(page.getByText(cases.now, { exact: true })).toHaveCount(5);
 });
 
 test("a pasted repo gets its inventory, and its trace has five filled tabs", async ({ page }) => {
