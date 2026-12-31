@@ -27,7 +27,7 @@ function Slip({ title, answer, empty, busy }: { title: string; answer: Answer | 
   );
 }
 
-export function AskBoth({ slug, samples, oldModel, oldAnswers }: { slug: string; samples: readonly string[]; oldModel: string; oldAnswers: boolean }) {
+export function AskBoth({ slug, samples, oldModel, oldAnswers, pace }: { slug: string; samples: readonly string[]; oldModel: string; oldAnswers: boolean; pace: { p50Ms: number; p95Ms: number } | null }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState<Reply | null>(null);
@@ -73,6 +73,7 @@ export function AskBoth({ slug, samples, oldModel, oldAnswers }: { slug: string;
       <p className="mt-2 text-faded">{oldAnswers ? copy.tryIt.note : copy.tryIt.noteHeir}</p>
       <div aria-live="polite">
         {error && <p className="mt-4 text-oxblood">{error}</p>}
+        {busy && pace && <p className="mt-4">{copy.tryIt.wait(duration(pace.p50Ms), duration(pace.p95Ms))}</p>}
         {(busy || reply) && (
           <div className="mt-5 grid max-w-4xl gap-4 sm:grid-cols-2">
             {oldAnswers && <Slip title={copy.tryIt.old(oldModel)} answer={reply?.old ?? null} empty={copy.states.resting} busy={busy} />}

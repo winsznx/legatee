@@ -9,9 +9,11 @@ import { Refresh } from "@/components/refresh";
 import { RowsTable } from "@/components/rows-table";
 import { Stamp } from "@/components/stamp";
 import { TrainingRows } from "@/components/training-rows";
+import { readSession } from "@/lib/auth/session";
 import { heir as copy } from "@/content/copy";
 import { duration, longDate, stamp } from "@/lib/format";
 import { loadHeir } from "@/lib/heir/load";
+import { standInRivals } from "@/lib/heir/rivals";
 import { countParity, missesOf } from "@/lib/heir/parity";
 import { trainingRows } from "@/lib/heir/training-rows";
 import { siteUrl } from "@/lib/site";
@@ -26,9 +28,13 @@ export default async function HeirPage({ params }: PageProps<"/heir/[slug]">) {
   const { slug } = await params;
   const found = await loadHeir(slug);
   if (!found) notFound();
-  const { heir, replayed } = found;
+  const { heir, replayed, owner } = found;
   const { testament, training, trainer, timeline, parity, serving, pull, state } = heir;
   const [rows, shadow] = await Promise.all([training ? trainingRows(heir).catch(() => []) : [], shadowAgreement(slug).catch(() => null)]);
+  const rivals = heir.standIn && parity.length > 0 ? await standInRivals(testament) : null;
+  const intents = new Set(testament.map((row) => row.label?.toLowerCase()));
+  const strays = heir.standIn ? parity.filter((row) => !intents.has(row.heir.toLowerCase())).length : 0;
+  const mine = owner !== null && owner === (await readSession())?.login;
   const counts = countParity(parity);
   const misses = missesOf(parity);
   const complete = parity.length === testament.length && parity.length > 0;
@@ -70,7 +76,7 @@ export default async function HeirPage({ params }: PageProps<"/heir/[slug]">) {
               <Label kind="recorded" /> {copy.states.oldModelGone(longDate(heir.shutdown), longDate(recordedOn))}
             </p>
           )}
-          <AskBoth slug={slug} samples={heir.samples} oldModel={heir.oldModel} oldAnswers={oldAnswers} />
+          <AskBoth slug={slug} samples={heir.samples} oldModel={heir.oldModel} oldAnswers={oldAnswers} pace={serving && { p50Ms: serving.p50Ms, p95Ms: serving.p95Ms }} />
         </Section>
       )}
 
@@ -78,7 +84,18 @@ export default async function HeirPage({ params }: PageProps<"/heir/[slug]">) {
         <Section title={copy.sections.comparison} id="misses">
           <p className="text-xl">{copy.comparison.matched(counts.matched, counts.total)}</p>
           {counts.oldRight !== null && counts.heirRight !== null && <p className="mt-2">{copy.comparison.againstLabels(counts.oldRight, counts.heirRight, counts.total)}</p>}
-          <ul className="mt-2">
+          {strays > 0 && <p className="mt-2">{copy.comparison.outOfList(strays)}</p>}
+          {rivals && (
+            <>
+              <p className="mt-4 max-w-3xl">
+                {copy.comparison.successor(rivals.successor.model, rivals.successor.matched, rivals.successor.right, rivals.successor.total, counts.matched)} <Label kind="recorded" />
+              </p>
+              <p className="mt-2 max-w-3xl">
+                {copy.comparison.again(rivals.again.matched, rivals.again.total)} <Label kind="recorded" />
+              </p>
+            </>
+          )}
+          <ul className="mt-4">
             {byCheck.map(([check, count]) => (
               <li key={check}>{copy.comparison.byCheck(count, copy.checkNames[check] ?? check)}</li>
             ))}
@@ -167,6 +184,11 @@ export default async function HeirPage({ params }: PageProps<"/heir/[slug]">) {
       {heir.adapter && state === "ready" && (
         <Section title={copy.sections.serving}>
           <CopyBlock text={curl} />
+          {mine && (
+            <p className="mt-4">
+              <a href={`/api/heir/${slug}/checkpoint`}>{copy.weights}</a>
+            </p>
+          )}
           <p className="mt-4">{copy.serving}</p>
           {serving && <p className="mt-1">{copy.servingNumbers(serving.rows, duration(serving.p50Ms), duration(serving.p95Ms), stamp(serving.measuredAt))}</p>}
         </Section>
@@ -174,7 +196,7 @@ export default async function HeirPage({ params }: PageProps<"/heir/[slug]">) {
 
       {state === "ready" && (
         <Section title={copy.sections.shadow}>
-          <p className="max-w-3xl text-xl">{copy.shadow.until(longDate(heir.shutdown))}</p>
+          <p className="max-w-3xl text-xl">{(pull || shadow?.pairs ? copy.shadow.until : copy.shadow.planned)(longDate(heir.shutdown))}</p>
           {shadow && shadow.pairs > 0 && <p className="mt-3">{copy.shadow.pairs(shadow.pairs, shadow.matched)}</p>}
         </Section>
       )}
