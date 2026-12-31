@@ -428,36 +428,92 @@ export const run = {
 
 export const routing = {
   title: "Routing",
+  intro: "A router written in code picks who handles each step, by step type, provider and status.",
   noModelShare: (percent: number) => `${percent}% of steps used no model.`,
   columns: { agent: "Agent", job: "Job", model: "Model", rule: "Rule", fallback: "Fallback" },
+  noFallback: "None",
+  byAgent: "Steps by agent",
+  byModel: "Steps by model",
+  noModel: "No model",
 } as const;
 
-export const records = { title: "Records" } as const;
+export const records = {
+  title: "Records",
+  intro: "Everything a run writes down has a schema. Each one below is read from the code, beside a real record.",
+  instance: (runId: string) => `One real record, from run ${runId}`,
+  noInstance: "No run has written one yet.",
+  schema: "The schema",
+  source: "Defined in",
+} as const;
 
 export const memory = {
   title: "Memory",
+  intro: "Three stores. Each run reads them when it starts and adds to them when it ends.",
   stores: {
     snapshots: "Schedule snapshots",
     baseline: "Per-repo baseline",
-    rejected: "Rejected parameters",
+    rejected_params: "Rejected parameters",
   },
-  movedDates: (provider: string, dates: number, since: string) =>
-    `${provider} moved ${plural(dates, "date")} since ${since}`,
-  baselineReused: (later: number, earlier: number) =>
-    `Run ${later} on this repo reused the baseline run ${earlier} saved`,
-  learned: (date: string, runs: number) =>
-    `Learned from a real 400 on ${date}, applied before the first call in ${plural(runs, "later run")}`,
+  holds: {
+    snapshots: "Every fetch of a provider's schedule page, with its hash. The next read is compared with the last one.",
+    baseline: "The old model's answers for each repo, by case hash. They stay usable after the model is gone.",
+    rejected_params: "Parameters a model has really refused, with the provider's own error. Known ones are left out before the first call.",
+  },
+  saved: "Saved",
+  used: "Used later",
+  notUsed: "No later run has used it yet.",
+  movedDates: (provider: string, dates: number, since: string) => `${provider} moved ${plural(dates, "date")} since ${since}`,
+  learned: (model: string, param: string, date: string, runs: number) =>
+    `${model} rejects \`${param}\`. Learned from a real 400 on ${date}${runs ? `, applied before the first call in ${plural(runs, "later run")}` : ""}.`,
 } as const;
 
 export const tools = {
   title: "Tools",
-  columns: { tool: "Tool", touches: "Can touch", duration: "Duration", status: "Status", p50: "p50", p95: "p95" },
+  intro: "Every tool an agent can call, what it can touch, and how long it takes.",
+  columns: { tool: "Tool", touches: "Can touch", calls: "Calls", errors: "Errors", duration: "Duration", status: "Status", p50: "p50", p95: "p95", when: "When", run: "Run" },
+  latest: "Latest 100 calls",
+  touches: {
+    "repo.clone": "GitHub, read only, inside a sandbox",
+    "repo.read": "Files in the sandbox, read only",
+    "schedule.fetch": "The three public schedule pages",
+    "provider.call": "The two models in the pair",
+    "provider.model": "One model, to see which one answers",
+    "judge.compare": "A judge from another provider",
+    "agent.ask": "The Collector's and Drafter's models",
+    "files.patch": "Copies of the inventory's files, in memory",
+    "blob.put": "Legatee's private file store",
+    "adaption.upload": "A dataset on Adaption",
+    "adaption.train": "A training run on Adaption",
+    "adaption.status": "That run's status, read only",
+    "adaption.download": "That run's checkpoint",
+    "heir.load": "The heir host's adapter folder",
+    "heir.ask": "The heir",
+    "github.branch": "A new legatee/ branch",
+    "github.commit": "A commit no branch points to yet",
+    "github.pull": "A new pull request",
+  },
 } as const;
 
 export const guardrails = {
   title: "Guardrails",
   totals: (pushes: number, merges: number, executed: number) =>
     `${plural(pushes, "push", "pushes")} to a default branch. ${plural(merges, "merge")}. ${plural(executed, "file")} executed.`,
+  latest: "Latest",
+  never: "This rule hasn't had to step in yet.",
+  rules: {
+    pull_requests_only: "Legatee writes only to its own legatee/ branches. It never pushes to a default branch, never merges and never force pushes. A pull request opens only after a person's press.",
+    forks_only: "A repo gets a pull request only when its owner installed the App. Public repos are worked on through forks.",
+    no_execution: "Nothing from a scanned repo is installed, imported or run.",
+    secrets: "Secret files and anything the repo ignores are skipped. Strings shaped like keys are cut before any text is stored or sent to a model.",
+    inventory_only: "An edit to a file outside the inventory is refused.",
+    diff_budget: "A migration can touch at most 20 files and 400 lines.",
+    spend: "Every provider call is checked against a cap per run and a cap per day.",
+    rate_limit: "One wait on a 429, for the time the provider states. Then it stops.",
+    schema: "A model's answer that doesn't fit its schema gets one retry with the error. Then the step is blocked.",
+    unverified: "A claim with no live call behind it says so.",
+    size: "Repos over 200 MB and files over 1 MB are skipped and listed.",
+    visitors: "Visitors get a set number of scans, re-runs and questions each hour.",
+  },
 } as const;
 
 export const connect = {

@@ -138,12 +138,40 @@ export async function latestEvents(kind: TraceEvent["kind"], limit: number): Pro
   return rows.map((row) => ({ runId: row.runId, event: TraceEvent.parse(row.event) }));
 }
 
+export async function latestEventsPerName(kind: TraceEvent["kind"], perName: number): Promise<{ runId: string; event: TraceEvent }[]> {
+  const ranked = db()
+    .select({
+      runId: t.events.runId,
+      event: t.events.event,
+      id: t.events.id,
+      place: sql<number>`row_number() over (partition by ${t.events.name} order by ${t.events.id} desc)`.as("place"),
+    })
+    .from(t.events)
+    .where(eq(t.events.kind, kind))
+    .as("ranked");
+  const rows = await db().select().from(ranked).where(sql`${ranked.place} <= ${perName}`).orderBy(desc(ranked.id));
+  return rows.map((row) => ({ runId: row.runId, event: TraceEvent.parse(row.event) }));
+}
+
 export async function countEvents(kind: TraceEvent["kind"]): Promise<{ name: string; count: number }[]> {
   return db()
     .select({ name: t.events.name, count: sql<number>`count(*)::int` })
     .from(t.events)
     .where(eq(t.events.kind, kind))
     .groupBy(t.events.name);
+}
+
+export async function writesMade(): Promise<{ pushes: number; merges: number; executed: number }> {
+  const branch = sql`${t.events.event}->'data'->'input'->>'branch'`;
+  const [row] = await db()
+    .select({
+      pushes: sql<number>`count(*) filter (where ${t.events.name} = 'github.branch' and ${branch} not like 'legatee/%')::int`,
+      merges: sql<number>`count(*) filter (where ${t.events.name} like '%merge%')::int`,
+      executed: sql<number>`count(*) filter (where ${t.events.name} like 'repo.%' and ${t.events.name} not in ('repo.clone', 'repo.read'))::int`,
+    })
+    .from(t.events)
+    .where(eq(t.events.kind, "tool"));
+  return row ?? { pushes: 0, merges: 0, executed: 0 };
 }
 
 export async function countRoutedModels(): Promise<{ model: string | null; count: number }[]> {
