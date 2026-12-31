@@ -147,3 +147,8 @@ function rerender(replay: ReplayCase, templates: readonly CallTemplate[]): Repla
   if (!template) return replay;
   return renderCase(template, replay.template, replay.id, replay.values, replay);
 }
+
+export function migratedCases({ templates, cases, patch }: Pick<CaseSet, "templates" | "cases"> & { patch: MigrationPatch }): ReplayCase[] {
+  const moved = templates.map((template) => edited(template, patch.prompts));
+  return cases.map((replay) => rerender(replay, moved));
+}

@@ -37,7 +37,7 @@ export async function prepareCases(input: MigrateInput, trace: Trace, budget: Bu
   return { set, previousRun: set.reused ? (last?.id ?? null) : null };
 }
 
-async function runnerContext(input: MigrateInput, keys: ProviderKeys, trace: Trace, budget: Budget): Promise<RunnerContext> {
+export async function runnerContext(input: Pick<MigrateInput, "pair">, keys: ProviderKeys, trace: Trace, budget: Budget): Promise<RunnerContext> {
   const { pair } = input;
   const rules = await rejectedParamsFor([pair.from, pair.to]);
   return {

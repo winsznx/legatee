@@ -29,6 +29,7 @@
     "@octokit/webhooks": "14.4.0",
     "@vercel/blob": "3.0.1",
     "@vercel/sandbox": "5.4.1",
+    "@vercel/schedules": "^0.1.0",
     "ai": "7.1.21",
     "diff": "10.0.1",
     "drizzle-orm": "0.45.4",
