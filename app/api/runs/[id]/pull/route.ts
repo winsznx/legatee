@@ -1,5 +1,5 @@
 import { repoApp } from "@/content/copy";
-import { isOperator, readSession } from "@/lib/auth/session";
+import { readSession } from "@/lib/auth/session";
 import { openMigrationPullRequest } from "@/lib/github/migration-pr";
 import { PullRequestError } from "@/lib/github/pr";
 import { canUse } from "@/lib/github/user";
@@ -10,17 +10,15 @@ import { Trace } from "@/lib/trace/record";
 
 export const maxDuration = 120;
 
-export async function POST(request: Request, { params }: RouteContext<"/api/runs/[id]/pull">) {
+export async function POST(_request: Request, { params }: RouteContext<"/api/runs/[id]/pull">) {
   const { id } = await params;
   const document = await readRun(id);
   if (document?.run.summary.kind !== "migrate" || document.run.status !== "succeeded") return refuse(404, "run_not_found", id);
   const { migration } = document.run.summary;
   const target = migration.fork ?? migration.repo;
-  if (!(await isOperator(request))) {
-    const session = await readSession();
-    if (!session || session.login !== (await runOwner(id)) || !(await canUse(session.token, target))) {
-      return refuse(403, "not_installed", repoApp.states.notInstalled);
-    }
+  const session = await readSession();
+  if (!session || session.login !== (await runOwner(id)) || !(await canUse(session.token, target))) {
+    return refuse(403, "not_installed", repoApp.states.notInstalled);
   }
   if (migration.pull) return Response.json(migration.pull);
   const trace = new Trace(id);

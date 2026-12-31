@@ -37,11 +37,11 @@ export async function readSession(): Promise<Session | null> {
   }
 }
 
-export async function signFor(audience: "operator" | "checkpoint", subject: string, minutes: number): Promise<string> {
+export async function signFor(audience: "checkpoint", subject: string, minutes: number): Promise<string> {
   return new SignJWT({}).setProtectedHeader({ alg: "HS256" }).setAudience(audience).setSubject(subject).setExpirationTime(`${minutes}m`).sign(secret());
 }
 
-export async function verifyFor(audience: "operator" | "checkpoint", token: string): Promise<string | null> {
+export async function verifyFor(audience: "checkpoint", token: string): Promise<string | null> {
   try {
     const { payload } = await jwtVerify(token, secret(), { audience });
     return payload.sub ?? null;
@@ -49,6 +49,3 @@ export async function verifyFor(audience: "operator" | "checkpoint", token: stri
     return null;
   }
 }
-
-export const isOperator = async (request: Request) =>
-  (await verifyFor("operator", request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "")) !== null;

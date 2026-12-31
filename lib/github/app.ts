@@ -34,7 +34,7 @@ export async function repoToken(fullName: string, installationId: number, write:
   const { data } = await githubApp().octokit.rest.apps.createInstallationAccessToken({
     installation_id: installationId,
     repositories: [splitRepo(fullName).repo],
-    permissions: { contents: access, metadata: "read", ...(write && { pull_requests: "write" }) },
+    permissions: { contents: access, metadata: "read", pull_requests: access },
   });
   return data.token;
 }

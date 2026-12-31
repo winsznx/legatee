@@ -1,49 +1,34 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { z } from "zod";
 import { repoApp } from "@/content/copy";
-import { isOperator, readSession } from "@/lib/auth/session";
+import { readSession } from "@/lib/auth/session";
 import { canUse } from "@/lib/github/user";
-import { runCapUsd } from "@/lib/guard/spend";
 import { ChatFileError, parseChatFile, sharedSystem, splitHeldOut } from "@/lib/heir/chatfile";
 import { planExpansion, trainerMinimum } from "@/lib/heir/expand";
-import { heirPrompt, standin } from "@/lib/heir/standin";
 import { startHeir } from "@/lib/heir/start";
 import { buildTrainingFile, type Candidate } from "@/lib/heir/trainfile";
 import { readBody, refuse } from "@/lib/http";
 import { newId } from "@/lib/ids";
-import { parseJsonl } from "@/lib/jsonl";
 import { checkKey } from "@/lib/providers/check-key";
 import { FileRefusedError, readOpenAiFile } from "@/lib/providers/openai-files";
-import { HeldOutRow, TestamentRow } from "@/lib/schemas/heir";
 import { latestSnapshots } from "@/lib/store/queries";
 
 export const maxDuration = 300;
 
-const Body = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("stand-in"), attachTo: z.object({ runId: z.string(), datasetId: z.string() }).nullable().default(null) }),
-  z.object({
-    kind: z.literal("fine-tune"),
-    repo: z.string(),
-    model: z.string().regex(/^ft:[\w.:-]{5,200}$/),
-    training: z.string().max(4_000_000).default(""),
-    trainingFileId: z.string().regex(/^file-[\w-]+$/).optional(),
-    heldOut: z.string().max(4_000_000).default(""),
-    baseModel: z.string().max(100),
-    letTrainerAdd: z.boolean().default(false),
-    capUsd: z.number().positive().max(50),
-    key: z.string().min(8).max(400),
-  }),
-]);
+const Body = z.object({
+  repo: z.string(),
+  model: z.string().regex(/^ft:[\w.:-]{5,200}$/),
+  training: z.string().max(4_000_000).default(""),
+  trainingFileId: z.string().regex(/^file-[\w-]+$/).optional(),
+  heldOut: z.string().max(4_000_000).default(""),
+  baseModel: z.string().max(100),
+  letTrainerAdd: z.boolean().default(false),
+  capUsd: z.number().positive().max(50),
+  key: z.string().min(8).max(400),
+});
 
 export async function POST(request: Request) {
   const body = await readBody(request, Body);
   if (!body) return refuse(400, "bad_request", repoApp.states.badRequest);
-  if (body.kind === "stand-in") {
-    if (!(await isOperator(request))) return refuse(403, "operator_only", repoApp.states.badRequest);
-    return Response.json(await startStandIn(body.attachTo), { status: 202 });
-  }
-
   const session = await readSession();
   if (!session || !(await canUse(session.token, body.repo))) return refuse(403, "not_installed", repoApp.states.notInstalled);
   const status = await checkKey("openai", body.key);
@@ -88,33 +73,4 @@ export async function POST(request: Request) {
     if (error instanceof FileRefusedError) return refuse(400, "file_refused", repoApp.states.fileRefused(error.id, error.status));
     throw error;
   }
-}
-
-async function startStandIn(attachTo: { runId: string; datasetId: string } | null) {
-  const read = (name: string) => readFile(join(process.cwd(), "data", "heir", "banking77", name), "utf8");
-  const [heldOut, testament, answers, systemPrompt] = await Promise.all([
-    read("heldout.jsonl"),
-    read("testament.jsonl"),
-    read("train-answers.jsonl"),
-    read("system-prompt.txt"),
-  ]);
-  const heldOutRows = parseJsonl(heldOut, HeldOutRow);
-  const runId = newId();
-  return startHeir({
-    record: {
-      slug: standin.slug,
-      name: "Banking77",
-      standIn: true,
-      oldModel: standin.oldModel,
-      shutdown: "2027-01-14",
-      heirPrefix: heirPrompt(""),
-      samples: [heldOutRows[3], heldOutRows[41], heldOutRows[120]].flatMap((row) => (row ? [row.input] : [])),
-    },
-    request: { runId, systemPrompt, baseModel: standin.baseModel, maxIterations: 1, augmentRows: 0, capUsd: runCapUsd(), attachTo },
-    heldOut: heldOutRows,
-    candidates: parseJsonl(answers, TestamentRow)
-      .sort((a, b) => a.row - b.row)
-      .map(({ input, answer }) => ({ input, answer, origin: "distilled" })),
-    testament: parseJsonl(testament, TestamentRow).sort((a, b) => a.row - b.row),
-  });
 }

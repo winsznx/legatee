@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { repoApp } from "@/content/copy";
-import { isOperator, readSession } from "@/lib/auth/session";
+import { readSession } from "@/lib/auth/session";
 import { openHeirPullRequest } from "@/lib/github/heir-pr";
 import { PullRequestError } from "@/lib/github/pr";
 import { canUse } from "@/lib/github/user";
@@ -18,10 +18,8 @@ export async function POST(request: Request, { params }: RouteContext<"/api/heir
   const [body, found] = [await readBody(request, Body), await readHeir(slug)];
   if (!body) return refuse(400, "bad_request", repoApp.states.badRequest);
   if (!found?.heir.runId || found.heir.state !== "ready") return refuse(404, "heir_not_found", slug);
-  if (!(await isOperator(request))) {
-    const session = await readSession();
-    if (!session || session.login !== found.owner || !(await canUse(session.token, body.repo))) return refuse(403, "not_installed", repoApp.states.notInstalled);
-  }
+  const session = await readSession();
+  if (!session || session.login !== found.owner || !(await canUse(session.token, body.repo))) return refuse(403, "not_installed", repoApp.states.notInstalled);
   if (found.heir.pull) return Response.json(found.heir.pull);
   const trace = new Trace(found.heir.runId);
   try {
