@@ -98,7 +98,16 @@ const gates: Record<string, { key: string; calls: Call[] }> = {
   },
 };
 
-async function send(call: Call) {
+async function send(call: Call, attempt = 1): Promise<{ response: Response; text: string; ms: number }> {
+  try {
+    return await sendOnce(call);
+  } catch (error) {
+    if (attempt === 4 || !(error instanceof TypeError)) throw error;
+    return send(call, attempt + 1);
+  }
+}
+
+async function sendOnce(call: Call) {
   const started = Date.now();
   const response = await fetch(call.url, {
     method: call.body ? "POST" : "GET",
@@ -147,13 +156,15 @@ mkdirSync(out, { recursive: true });
 await Promise.all(
   Object.entries(gates).map(async ([gate, { key, calls }]) => {
     if (!process.env[key]) return process.stdout.write(`${gate}: blocked, ${key} is empty\n`);
-    const results = [];
-    for (const call of calls) {
-      const result = await run(call);
-      results.push(result);
-      const { ids, models, usage, error, ...line } = result;
-      process.stdout.write(`${JSON.stringify({ ...line, ids: ids?.length, error })}\n`);
-      if (result.status === 429 || result.status === 402) break;
+    const settled = await Promise.allSettled(calls.map(run));
+    const results = settled.map((outcome, index) =>
+      outcome.status === "fulfilled"
+        ? outcome.value
+        : { name: calls[index]?.name, pass: false, status: 0, error: String(outcome.reason) },
+    );
+    for (const result of results) {
+      const line = { ...result, usage: undefined, models: undefined, ids: "ids" in result ? result.ids?.length : null };
+      process.stdout.write(`${JSON.stringify(line)}\n`);
     }
     writeFileSync(`${out}/${gate}.json`, JSON.stringify(results, null, 2));
   }),
