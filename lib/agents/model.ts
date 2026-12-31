@@ -21,7 +21,7 @@ interface Question<T> {
   accept?: (answer: T) => string | null;
 }
 
-const timeoutMs = 120_000;
+const timeoutMs = 60_000;
 
 function languageModel({ provider, id }: AgentModel) {
   return provider === "openai"
@@ -31,15 +31,18 @@ function languageModel({ provider, id }: AgentModel) {
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const longestWaitMs = 60_000;
+const overloadedWaitMs = 10_000;
 
-function statedWait(error: unknown): number | null {
-  if (!APICallError.isInstance(error) || error.statusCode !== 429) return null;
+function waitFor(error: unknown): number | null {
+  if (!APICallError.isInstance(error)) return null;
+  if (error.statusCode === 503) return overloadedWaitMs;
+  if (error.statusCode !== 429) return null;
   const seconds = Number(error.responseHeaders?.["retry-after"]) || Number(/retry in ([\d.]+)s/i.exec(error.responseBody ?? "")?.[1]);
   return Math.min((seconds || 30) * 1000, longestWaitMs);
 }
 
 const isBusy = (error: unknown) =>
-  APICallError.isInstance(error) && [404, 429, 500, 503].includes(error.statusCode ?? 0);
+  (APICallError.isInstance(error) && [404, 429, 500, 503].includes(error.statusCode ?? 0)) || (error instanceof Error && error.name === "TimeoutError");
 
 export async function askAgent<T>(
   { agent, tool = "agent.ask", models, schema, system, prompt, accept }: Question<T>,
@@ -62,10 +65,10 @@ export async function askAgent<T>(
             try {
               return await ask(model, schema, system, text);
             } catch (error) {
-              const wait = statedWait(error);
+              const wait = waitFor(error);
               if (wait === null || waited) throw error;
               waited = true;
-              trace.guardrail({ rule: "rate_limit", subject: model.id, reason: `Asked to wait ${Math.round(wait / 1000)} s. Waited once.` });
+              trace.guardrail({ rule: "rate_limit", subject: model.id, reason: `Busy. Waited ${Math.round(wait / 1000)} s, once.` });
               await pause(wait);
               return ask(model, schema, system, text);
             }
