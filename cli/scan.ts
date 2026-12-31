@@ -1,6 +1,7 @@
 import { basename, resolve } from "node:path";
 import { longDate } from "../lib/format";
-import { buildInventory, countByStatus, firstToGo } from "../lib/scan/inventory";
+import { buildInventory, countByStatus } from "../lib/scan/inventory";
+import { firstToGo } from "../lib/scan/first-to-go";
 import { inspect } from "../lib/scan/inspect";
 import { LocalSource } from "../lib/scan/source";
 import { readSchedule, ScheduleFetchError } from "../lib/schedule/sources";

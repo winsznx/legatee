@@ -1,3 +1,4 @@
+import type { CheckName } from "@/lib/schemas/replay";
 import type { BaselineKind, LabelKind, StatusKind, VerdictKind } from "@/lib/schemas/status";
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
@@ -52,6 +53,16 @@ export const labelWords: Record<LabelKind, string> = {
   generated: "Generated",
   recorded: "Recorded",
   replayed: "Replayed run",
+};
+
+const checkNames: Record<CheckName, string> = {
+  answered: "answered",
+  format: "format",
+  tool: "tool call",
+  keys: "JSON shape",
+  label: "label",
+  refusal: "refusal",
+  length: "length",
 };
 
 export const home = {
@@ -158,12 +169,60 @@ export const cases = {
   pair: (from: string, to: string) => `${from} to ${to}`,
   replaySet: (total: number, fromRepo: number, generated: number) =>
     `${plural(total, "case")}. ${fromRepo} from the repo, ${generated} generated.`,
-  verdicts: (hold: number, changed: number, broken: number) => `${hold} hold. ${changed} changed. ${broken} broken.`,
+  verdicts: (counts: Record<VerdictKind, number>) =>
+    [
+      `${counts.holds} hold.`,
+      `${counts.changed} changed.`,
+      `${counts.broken} broken.`,
+      ...(counts.disputed ? [`${counts.disputed} disputed.`] : []),
+      ...(counts.not_run ? [`${counts.not_run} not run.`] : []),
+    ].join(" "),
+  sections: {
+    inventory: "Inventory",
+    replay: "Replay set",
+    evidence: "Evidence",
+    migration: "The migration",
+    after: "After the migration",
+    pull: "The pull request",
+    live: "Try it again",
+  },
+  notYet: "This repo hasn't been migrated yet.",
+  nothingRan: "No case was run.",
+  scannedAt: (licence: string) => `${licence} licence. Scanned at`,
+  pullLink: (repo: string, number: number) => `${repo} #${number}`,
+  baselineFolder: "The old answers are kept in",
+  filterLabel: "Filter by verdict",
+  all: "All",
+  noneInFilter: "No case has this verdict.",
+  fromRepo: "Repo",
+  callSite: "Call site",
+  inputFrom: "Input from",
+  checks: "Checks",
+  request: "The request",
+  oldAnswer: "Old answer",
+  newAnswer: "New answer",
+  noAnswer: "No answer.",
+  tokens: (input: number, output: number) => `${input.toLocaleString("en-US")} in, ${output.toLocaleString("en-US")} out`,
+  decidedBy: (check: CheckName | "judge" | null) =>
+    check === null ? "" : check === "judge" ? "Decided by the judge." : `Decided by the ${checkNames[check]} check.`,
+  checkNames,
+  judge: (model: string, oldFirst: boolean, same: boolean, span: string) =>
+    `${model}, reading the ${oldFirst ? "old" : "new"} answer first: ${same ? "same meaning" : "different meaning"}.${span ? ` "${span}"` : ""}`,
+  rerunning: "Calling both models",
+  now: "Now:",
+  saved: "Saved:",
+  oldNow: "Old model, now",
+  newNow: "New model, now",
+  newSaved: "New model, saved",
   filters: { changed: "Changed", broken: "Broken", disputed: "Disputed" },
   migration: {
     ids: "IDs",
     parameters: "Parameters",
     prompts: "Prompt edits",
+    moved: (sites: number) => `Changed in ${plural(sites, "place")}.`,
+    noParameters: "No parameter had to go.",
+    noPrompts: "No prompt edit was kept.",
+    diff: "The diff",
     rejected: (model: string, param: string, sites: number) =>
       `${model} rejects \`${param}\`. Removed in ${plural(sites, "call site")}.`,
   },
@@ -247,6 +306,25 @@ export const schedule = {
 export const run = {
   footer: "Every run, in the open:",
   title: (id: string) => `Run ${id}`,
+  heading: (subject: string) => subject,
+  header: { what: "What ran", state: "State", started: "Started", took: "Took", cost: "Cost" },
+  kinds: { scan: "Scan", migrate: "Migration", rerun: "Live re-run", heir: "Heir", ask: "Ask both", schedule: "Schedule read" },
+  statuses: { queued: "Queued", running: "Running", waiting: "Waiting on training", succeeded: "Finished", failed: "Failed", stopped: "Stopped" },
+  stillGoing: "Still going",
+  failedAt: (step: string) => `Failed at ${step}.`,
+  tabsLabel: "Parts of this run",
+  waiting: "Nothing here yet. This page updates on its own.",
+  nothing: {
+    routing: "No step was routed.",
+    records: "This run wrote no records.",
+    memory: "This run read nothing from earlier runs and saved nothing.",
+    tools: "This run called no tools.",
+    guardrails: "No rule had to step in.",
+  },
+  schema: (type: string) => `See the ${type} schema`,
+  recordName: (type: string, index: number) => `${type} ${index}`,
+  json: "This run as JSON",
+  tools: { ok: "OK", error: "Error" },
   tabs: {
     routing: "Routing",
     records: "Records",
@@ -260,12 +338,28 @@ export const run = {
     code: "No model. Code check.",
   },
   memory: {
+    actions: { read: "Read", write: "Saved" },
+    from: (runId: string) => `From run ${runId}`,
     baseline: (model: string, runId: string) => `Read the baseline for ${model} saved by run ${runId}.`,
     reused: (count: number) => `Reused ${plural(count, "case")} whose hashes hadn't changed.`,
     rule: (count: number, model: string, param: string) =>
       `Applied ${plural(count, "known rule")}: ${model} rejects \`${param}\`.`,
   },
   guardrails: {
+    rules: {
+      pull_requests_only: "Pull requests only",
+      forks_only: "Forks only",
+      no_execution: "No execution",
+      secrets: "Secrets",
+      inventory_only: "Inventory files only",
+      diff_budget: "Diff budget",
+      spend: "Spend cap",
+      rate_limit: "Rate limits",
+      schema: "Schema failures",
+      unverified: "Unverified claims",
+      size: "Size",
+      visitors: "Visitor limits",
+    },
     secret: (file: string) => `Skipped \`${file}\`: secret file.`,
     spend: (cap: string, spent: string) => `Stopped the migration loop: spend cap of ${cap} reached at ${spent}.`,
     outsideInventory: (file: string) => `Refused to edit \`${file}\`: not a file in the inventory.`,
