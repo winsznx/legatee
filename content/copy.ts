@@ -4,6 +4,11 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count.toLoca
 
 export const site = {
   name: "Legatee",
+  repo: "https://github.com/winsznx/legatee",
+  source: "Source",
+  skip: "Skip to the page",
+  navLabel: "Main",
+  theme: "Light or dark",
   description:
     "Legatee finds every model your code calls that is about to be shut down, proves a successor on your own prompts, and trains an heir for the fine-tune that has none.",
   nav: {
@@ -231,6 +236,7 @@ export const schedule = {
 } as const;
 
 export const run = {
+  footer: "Every run, in the open:",
   title: (id: string) => `Run ${id}`,
   tabs: {
     routing: "Routing",
