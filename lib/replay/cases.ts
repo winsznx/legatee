@@ -20,7 +20,9 @@ const kinds: Record<Provider, CallKind[]> = {
   google: ["generateContent"],
 };
 
-const sha = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const sortKeys = (_: string, value: unknown) =>
+  value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value;
+const sha = (value: unknown) => createHash("sha256").update(JSON.stringify(value, sortKeys)).digest("hex");
 const JsonObject = z.record(z.string(), z.unknown());
 
 export interface CaseSet {

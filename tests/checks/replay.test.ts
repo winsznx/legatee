@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { Budget } from "@/lib/guard/spend";
 import { replayAll } from "@/lib/replay/run";
+import { renderCase } from "@/lib/replay/cases";
 import { rerouteSeen } from "@/lib/replay/reroute";
 import type { ProviderReply } from "@/lib/schemas/replay";
 import { memoryTrace, rejected, reply, replayCase, runner } from "../support";
@@ -56,6 +57,14 @@ test("a saved answer is the recorded baseline and the old model isn't called", a
   const [result] = await replayAll(runner(memoryTrace().trace), [replayCase()], saved, true);
   expect(result).toMatchObject({ verdict: "holds", baseline: "recorded" });
   expect(askModel).toHaveBeenCalledOnce();
+});
+
+test("a case keeps its hash when the store returns its keys in another order", () => {
+  const template = { source: { file: "a.py", line: 1 }, scope: null, scopeHash: "", api: "chat" as const, system: "", user: "hi", tools: [], params: {} };
+  const hashOf = (schema: Record<string, unknown>) =>
+    renderCase({ ...template, responseFormat: { name: "answer", schema } }, 0, "case-01", {}, { origin: "repo", inputSource: null }).hash;
+  expect(hashOf({ type: "object", required: ["a"] })).toBe(hashOf({ required: ["a"], type: "object" }));
+  expect(hashOf({ type: "object", required: ["a"] })).not.toBe(hashOf({ type: "object", required: ["b"] }));
 });
 
 test("a rejected parameter is learned and left out of the next call", async () => {
