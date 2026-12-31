@@ -291,7 +291,6 @@ export const heir = {
     dropped: { duplicates: "Duplicates", empty: "Empty answers", leaked: "Leaked held-out rows" },
   },
   run: {
-    trainer: { adaption: "Adaption AutoScientist", together: "Together AI", mlx: "mlx-lm" },
     trainerName: "Trainer",
     base: "Base model",
     id: "Run",

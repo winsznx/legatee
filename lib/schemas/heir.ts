@@ -45,7 +45,7 @@ export const TrainerStatus = z.enum(["pending", "running", "succeeded", "failed"
 export type TrainerStatus = z.infer<typeof TrainerStatus>;
 
 export const TrainerRun = z.object({
-  trainer: z.enum(["Adaption AutoScientist", "Together AI", "mlx-lm"]),
+  trainer: z.literal("Adaption AutoScientist"),
   runId: z.string(),
   datasetId: z.string().nullable(),
   baseModel: z.string(),
