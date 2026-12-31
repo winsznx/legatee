@@ -1,0 +1,22 @@
+[Unit]
+Description=Legatee heir: llama.cpp server with the trained adapters
+After=network-online.target docker.service
+
+[Service]
+User=legatee
+Group=legatee
+WorkingDirectory=/opt/legatee
+ExecStart=/opt/legatee/bin/start.sh
+Restart=on-failure
+RestartSec=10
+CPUQuota=200%
+CPUWeight=50
+MemoryMax=3G
+MemorySwapMax=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

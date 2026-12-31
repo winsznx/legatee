@@ -1,0 +1,6 @@
+[Unit]
+Description=Restarts legatee-heir after a new adapter, and nothing else
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl restart legatee-heir.service

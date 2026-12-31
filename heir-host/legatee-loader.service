@@ -1,0 +1,24 @@
+[Unit]
+Description=Legatee loader: fetches and converts a trained adapter
+After=network-online.target docker.service
+
+[Service]
+User=legatee
+Group=legatee
+WorkingDirectory=/opt/legatee
+ExecStart=/usr/bin/python3 /opt/legatee/bin/loader.py
+Restart=on-failure
+RestartSec=10
+CPUQuota=100%
+CPUWeight=20
+MemoryMax=3G
+MemorySwapMax=0
+Nice=15
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/opt/legatee
+
+[Install]
+WantedBy=multi-user.target

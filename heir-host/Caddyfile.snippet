@@ -1,0 +1,16 @@
+
+# Legatee's heir host. Both services check a bearer token themselves.
+legatee-heir.158.220.85.120.sslip.io {
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 1MB
+	}
+	handle /loader/* {
+		reverse_proxy 172.18.0.1:8742
+	}
+	handle {
+		reverse_proxy 172.18.0.1:8741 {
+			flush_interval -1
+		}
+	}
+}
