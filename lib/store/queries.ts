@@ -99,14 +99,14 @@ export async function latestRun(kind: RunKind, subject: string, status: RunStatu
   return row ? toRun(row) : null;
 }
 
-export async function latestAttempt(kind: RunKind, subject: string): Promise<Run | null> {
-  const [row] = await db()
+export async function attempts(kind: RunKind, subject: string): Promise<Run[]> {
+  const rows = await db()
     .select()
     .from(t.runs)
     .where(and(eq(t.runs.kind, kind), eq(t.runs.subject, subject), isNull(t.runs.owner)))
     .orderBy(desc(t.runs.startedAt))
-    .limit(1);
-  return row ? toRun(row) : null;
+    .limit(10);
+  return rows.map(toRun);
 }
 
 export async function runsOf(subject: string, owner: string): Promise<Run[]> {
