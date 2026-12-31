@@ -144,9 +144,9 @@ Nobody's upstream repo was touched. The pull requests are on forks.
 
 | Repo | Move | Cases | Compared with | Result | Pull request |
 | --- | --- | --- | --- | --- | --- |
-| [pengfeng/ask.py](https://github.com/pengfeng/ask.py) at `2d533fd` | `gpt-4o-mini` to `gpt-6-luna` | 24, all generated | Old answers saved by an earlier run | 20 hold, 3 changed, 1 disputed | [#1](https://github.com/winsznx/ask.py/pull/1) |
-| [dbos-inc/research-agent-prototype](https://github.com/dbos-inc/research-agent-prototype) at `6b80659` | `gemini-2.5-flash` to `gemini-3.5-flash-lite` | 12, all generated | None. The old model is gone | 10 hold, 2 broken | [#1](https://github.com/winsznx/research-agent-prototype/pull/1) |
-| [smcady/Cairn](https://github.com/smcady/Cairn) at `10ced72` | `claude-sonnet-4-5-20250929` to `claude-sonnet-5-6` | 24, 4 from the repo | None. No Anthropic key | Not run | [#1](https://github.com/winsznx/Cairn/pull/1) |
+| [pengfeng/ask.py](https://github.com/pengfeng/ask.py) at `2d533fd` | `gpt-4o-mini` to `gpt-6-luna` | 24, all generated | Old answers saved by an earlier run | [19 hold, 4 changed, 1 disputed](https://legatee-app.vercel.app/runs/ee3f265607) | [#1](https://github.com/winsznx/ask.py/pull/1), from an earlier run, closed |
+| [dbos-inc/research-agent-prototype](https://github.com/dbos-inc/research-agent-prototype) at `6b80659` | `gemini-2.5-flash` to `gemini-3.5-flash-lite` | 12, all generated, without the search tool | None. The old model is gone | [10 hold, 2 broken](https://legatee-app.vercel.app/runs/7c255b4fc2) | [#2](https://github.com/winsznx/research-agent-prototype/pull/2) |
+| [smcady/Cairn](https://github.com/smcady/Cairn) at `10ced72` | `claude-sonnet-4-5-20250929` to `claude-sonnet-5-6` | 61, 4 from the repo | None. No Anthropic key | [Not run](https://legatee-app.vercel.app/runs/10ead616f1) | [#2](https://github.com/winsznx/Cairn/pull/2) |
 
 With no old answers, `Holds` means only that the successor answered and the answer parses. In the last ask.py run the prompt edits didn't help, so none were kept. [The run before it](https://legatee-app.vercel.app/runs/014d1d1917) kept two and went from 19 holding to 20.
 
@@ -163,12 +163,12 @@ Every answer is parsed against a schema. These are all the calls in the saved ru
 
 | Agent and model | Calls | Fit the schema | Median | 95th percentile |
 | --- | --- | --- | --- | --- |
-| Drafter on gpt-6.2-sol | 18 | 18 | 3.1 s | 6.3 s |
-| Examiner on gemini-3.5-flash-lite | 98 | 95 | 13.7 s | 36.9 s |
-| Examiner on gemini-3.6-flash | 3 | 1 | 46.3 s | 46.3 s |
-| Collector on gpt-6-luna | 4 | 4 | 2.0 s | 9.7 s |
+| Drafter on gpt-6.2-sol | 18 | 18 | 3.3 s | 5.9 s |
+| Examiner on gemini-3.5-flash-lite | 100 | 99 | 13.6 s | 36.9 s |
+| Examiner on gemini-3.6-flash | 1 | 1 | 46.3 s | 46.3 s |
+| Collector on gpt-6-luna | 3 | 3 | 26.4 s | 30.4 s |
 
-The judge's times include waiting for its turn on a free Gemini key. The calls that didn't fit were overloads and timeouts.
+The judge's times include waiting for its turn on a free Gemini key. The one that didn't fit was refused for quota, and `gemini-3.6-flash` took over.
 
 ## Guardrails
 

@@ -74,187 +74,18 @@
   },
   "cases": [
     {
-      "slug": "research-agent",
-      "repo": "dbos-inc/research-agent-prototype",
-      "licence": "MIT",
-      "commit": "6b80659bb201df3bc45f004ea7a203f32e0b7978",
-      "from": "gemini-2.5-flash",
-      "to": "gemini-3.5-flash-lite",
-      "run": "640dc1a2ea",
-      "startedAt": "2026-12-31T09:40:44.465Z",
-      "modelIds": 3,
-      "cases": {
-        "repo": 0,
-        "generated": 12
-      },
-      "baseline": "none",
-      "baselineRun": null,
-      "before": {
-        "holds": 10,
-        "changed": 0,
-        "broken": 2,
-        "disputed": 0,
-        "not_run": 0
-      },
-      "after": {
-        "holds": 10,
-        "changed": 0,
-        "broken": 2,
-        "disputed": 0,
-        "not_run": 0
-      },
-      "open": [
-        {
-          "caseId": "case-01",
-          "verdict": "broken",
-          "decidedBy": "format",
-          "note": "The answer is empty."
-        },
-        {
-          "caseId": "case-06",
-          "verdict": "broken",
-          "decidedBy": "format",
-          "note": "The answer is empty."
-        }
-      ],
-      "unchecked": [
-        {
-          "source": {
-            "file": "main.py",
-            "line": 135
-          },
-          "reason": "This key can't use Google Search with gemini-3.5-flash-lite, so every case ran without the search tool."
-        }
-      ],
-      "stopped": "Iteration cap of 4 reached.",
-      "pull": {
-        "repo": "winsznx/research-agent-prototype",
-        "number": 1,
-        "url": "https://github.com/winsznx/research-agent-prototype/pull/1",
-        "branch": "legatee/gemini-2.5-flash-to-gemini-3.5-flash-lite-640dc1a2ea",
-        "files": [
-          ".legatee/legatee.json",
-          ".legatee/report.md",
-          "main.py"
-        ]
-      },
-      "costUsd": 0.01061,
-      "seconds": 806,
-      "steps": 68,
-      "stepsWithoutModel": 64
-    },
-    {
-      "slug": "ask-py",
-      "repo": "pengfeng/ask.py",
-      "licence": "MIT",
-      "commit": "2d533fdde08ff38905057dc0ae0831943341a223",
-      "from": "gpt-4o-mini",
-      "to": "gpt-6-luna",
-      "run": "61f7532c7d",
-      "startedAt": "2026-12-31T09:40:44.357Z",
-      "modelIds": 7,
-      "cases": {
-        "repo": 0,
-        "generated": 24
-      },
-      "baseline": "recorded",
-      "baselineRun": "014d1d1917",
-      "before": {
-        "holds": 20,
-        "changed": 3,
-        "broken": 0,
-        "disputed": 1,
-        "not_run": 0
-      },
-      "after": {
-        "holds": 20,
-        "changed": 3,
-        "broken": 0,
-        "disputed": 1,
-        "not_run": 0
-      },
-      "open": [
-        {
-          "caseId": "case-05",
-          "verdict": "changed",
-          "decidedBy": "judge",
-          "note": "No related information found in the context."
-        },
-        {
-          "caseId": "case-07",
-          "verdict": "disputed",
-          "decidedBy": "judge",
-          "note": "replaced a damaged communication module"
-        },
-        {
-          "caseId": "case-15",
-          "verdict": "changed",
-          "decidedBy": "judge",
-          "note": "Orchestrating Agents Example"
-        },
-        {
-          "caseId": "case-17",
-          "verdict": "changed",
-          "decidedBy": "judge",
-          "note": "[]"
-        }
-      ],
-      "unchecked": [],
-      "stopped": "Iteration cap of 4 reached.",
-      "pull": {
-        "repo": "winsznx/ask.py",
-        "number": 1,
-        "url": "https://github.com/winsznx/ask.py/pull/1",
-        "branch": "legatee/gpt-4o-mini-to-gpt-6-luna-61f7532c7d",
-        "files": [
-          ".legatee/baseline/gpt-4o-mini/case-01.json",
-          ".legatee/baseline/gpt-4o-mini/case-02.json",
-          ".legatee/baseline/gpt-4o-mini/case-03.json",
-          ".legatee/baseline/gpt-4o-mini/case-04.json",
-          ".legatee/baseline/gpt-4o-mini/case-05.json",
-          ".legatee/baseline/gpt-4o-mini/case-06.json",
-          ".legatee/baseline/gpt-4o-mini/case-07.json",
-          ".legatee/baseline/gpt-4o-mini/case-08.json",
-          ".legatee/baseline/gpt-4o-mini/case-09.json",
-          ".legatee/baseline/gpt-4o-mini/case-10.json",
-          ".legatee/baseline/gpt-4o-mini/case-11.json",
-          ".legatee/baseline/gpt-4o-mini/case-12.json",
-          ".legatee/baseline/gpt-4o-mini/case-13.json",
-          ".legatee/baseline/gpt-4o-mini/case-14.json",
-          ".legatee/baseline/gpt-4o-mini/case-15.json",
-          ".legatee/baseline/gpt-4o-mini/case-16.json",
-          ".legatee/baseline/gpt-4o-mini/case-17.json",
-          ".legatee/baseline/gpt-4o-mini/case-18.json",
-          ".legatee/baseline/gpt-4o-mini/case-19.json",
-          ".legatee/baseline/gpt-4o-mini/case-20.json",
-          ".legatee/baseline/gpt-4o-mini/case-21.json",
-          ".legatee/baseline/gpt-4o-mini/case-22.json",
-          ".legatee/baseline/gpt-4o-mini/case-23.json",
-          ".legatee/baseline/gpt-4o-mini/case-24.json",
-          ".legatee/legatee.json",
-          ".legatee/report.md",
-          "ask.py",
-          "env.tpl"
-        ]
-      },
-      "costUsd": 0.05683219999999999,
-      "seconds": 385,
-      "steps": 100,
-      "stepsWithoutModel": 40
-    },
-    {
       "slug": "cairn",
       "repo": "smcady/Cairn",
       "licence": "MIT",
       "commit": "10ced72d3905d94386e075c49ec37167fd5d9441",
       "from": "claude-sonnet-4-5-20250929",
       "to": "claude-sonnet-5-6",
-      "run": "398cfd5b4a",
-      "startedAt": "2026-12-31T09:27:33.208Z",
+      "run": "10ead616f1",
+      "startedAt": "2026-12-31T11:10:12.975Z",
       "modelIds": 13,
       "cases": {
         "repo": 4,
-        "generated": 20
+        "generated": 57
       },
       "baseline": "none",
       "baselineRun": null,
@@ -263,14 +94,14 @@
         "changed": 0,
         "broken": 0,
         "disputed": 0,
-        "not_run": 24
+        "not_run": 61
       },
       "after": {
         "holds": 0,
         "changed": 0,
         "broken": 0,
         "disputed": 0,
-        "not_run": 24
+        "not_run": 61
       },
       "open": [
         {
@@ -416,37 +247,237 @@
           "verdict": "not_run",
           "decidedBy": null,
           "note": "No Anthropic key was set for this run."
-        }
-      ],
-      "unchecked": [
-        {
-          "source": {
-            "file": "src/cairn/pipeline/classifier.py",
-            "line": 81
-          },
-          "reason": "The system prompt is read from src/cairn/prompts/classifier.txt, but that file's text is not shown."
         },
         {
-          "source": {
-            "file": "src/cairn/pipeline/renderer.py",
-            "line": 560
-          },
-          "reason": "The system prompt is read from src/cairn/prompts/renderer.txt, which is not shown in the repository files."
+          "caseId": "case-25",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
         },
         {
-          "source": {
-            "file": "src/cairn/pipeline/renderer.py",
-            "line": 602
-          },
-          "reason": "The system prompt is read from src/cairn/prompts/renderer.txt, whose contents are not shown."
+          "caseId": "case-26",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-27",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-28",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-29",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-30",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-31",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-32",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-33",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-34",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-35",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-36",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-37",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-38",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-39",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-40",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-41",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-42",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-43",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-44",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-45",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-46",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-47",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-48",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-49",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-50",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-51",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-52",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-53",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-54",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-55",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-56",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-57",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-58",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-59",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-60",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
+        },
+        {
+          "caseId": "case-61",
+          "verdict": "not_run",
+          "decidedBy": null,
+          "note": "No Anthropic key was set for this run."
         }
       ],
+      "unchecked": [],
       "stopped": "No Anthropic key was set for this run.",
       "pull": {
         "repo": "winsznx/Cairn",
-        "number": 1,
-        "url": "https://github.com/winsznx/Cairn/pull/1",
-        "branch": "legatee/claude-sonnet-4-5-20250929-to-claude-sonnet-5-6-398cfd5b4a",
+        "number": 2,
+        "url": "https://github.com/winsznx/Cairn/pull/2",
+        "branch": "legatee/claude-sonnet-4-5-20250929-to-claude-sonnet-5-6-10ead616f1",
         "files": [
           ".legatee/legatee.json",
           ".legatee/report.md",
@@ -459,10 +490,150 @@
           "tests/integration/external_project/test_sdk_path.py"
         ]
       },
-      "costUsd": 0.0016325600000000001,
-      "seconds": 738,
-      "steps": 10,
+      "costUsd": 0.011913,
+      "seconds": 758,
+      "steps": 9,
       "stepsWithoutModel": 6
+    },
+    {
+      "slug": "research-agent",
+      "repo": "dbos-inc/research-agent-prototype",
+      "licence": "MIT",
+      "commit": "6b80659bb201df3bc45f004ea7a203f32e0b7978",
+      "from": "gemini-2.5-flash",
+      "to": "gemini-3.5-flash-lite",
+      "run": "7c255b4fc2",
+      "startedAt": "2026-12-31T11:10:12.880Z",
+      "modelIds": 3,
+      "cases": {
+        "repo": 0,
+        "generated": 12
+      },
+      "baseline": "none",
+      "baselineRun": null,
+      "before": {
+        "holds": 10,
+        "changed": 0,
+        "broken": 2,
+        "disputed": 0,
+        "not_run": 0
+      },
+      "after": {
+        "holds": 10,
+        "changed": 0,
+        "broken": 2,
+        "disputed": 0,
+        "not_run": 0
+      },
+      "open": [
+        {
+          "caseId": "case-01",
+          "verdict": "broken",
+          "decidedBy": "format",
+          "note": "The answer is empty."
+        },
+        {
+          "caseId": "case-10",
+          "verdict": "broken",
+          "decidedBy": "format",
+          "note": "The answer is empty."
+        }
+      ],
+      "unchecked": [
+        {
+          "source": {
+            "file": "main.py",
+            "line": 135
+          },
+          "reason": "This key can't use Google Search with gemini-3.5-flash-lite, so every case ran without the search tool."
+        }
+      ],
+      "stopped": "Iteration cap of 4 reached.",
+      "pull": {
+        "repo": "winsznx/research-agent-prototype",
+        "number": 2,
+        "url": "https://github.com/winsznx/research-agent-prototype/pull/2",
+        "branch": "legatee/gemini-2.5-flash-to-gemini-3.5-flash-lite-7c255b4fc2",
+        "files": [
+          ".legatee/legatee.json",
+          ".legatee/report.md",
+          "main.py"
+        ]
+      },
+      "costUsd": 0.02881990000000001,
+      "seconds": 821,
+      "steps": 45,
+      "stepsWithoutModel": 41
+    },
+    {
+      "slug": "ask-py",
+      "repo": "pengfeng/ask.py",
+      "licence": "MIT",
+      "commit": "2d533fdde08ff38905057dc0ae0831943341a223",
+      "from": "gpt-4o-mini",
+      "to": "gpt-6-luna",
+      "run": "ee3f265607",
+      "startedAt": "2026-12-31T11:10:12.665Z",
+      "modelIds": 7,
+      "cases": {
+        "repo": 0,
+        "generated": 24
+      },
+      "baseline": "recorded",
+      "baselineRun": "014d1d1917",
+      "before": {
+        "holds": 19,
+        "changed": 4,
+        "broken": 0,
+        "disputed": 1,
+        "not_run": 0
+      },
+      "after": {
+        "holds": 19,
+        "changed": 4,
+        "broken": 0,
+        "disputed": 1,
+        "not_run": 0
+      },
+      "open": [
+        {
+          "caseId": "case-05",
+          "verdict": "changed",
+          "decidedBy": "judge",
+          "note": "No related information found in the context."
+        },
+        {
+          "caseId": "case-09",
+          "verdict": "disputed",
+          "decidedBy": "judge",
+          "note": "scheint eine gehostete Lösung ... die praktikabelste Option zu sein"
+        },
+        {
+          "caseId": "case-15",
+          "verdict": "changed",
+          "decidedBy": "judge",
+          "note": "Orchestrating Agents Example"
+        },
+        {
+          "caseId": "case-17",
+          "verdict": "changed",
+          "decidedBy": "judge",
+          "note": "[]"
+        },
+        {
+          "caseId": "case-21",
+          "verdict": "changed",
+          "decidedBy": "judge",
+          "note": "{\"items\":[]}"
+        }
+      ],
+      "unchecked": [],
+      "stopped": "Iteration cap of 4 reached.",
+      "pull": null,
+      "costUsd": 0.11511399999999997,
+      "seconds": 314,
+      "steps": 97,
+      "stepsWithoutModel": 33
     }
   ],
   "heirs": [
@@ -586,36 +757,36 @@
   ],
   "agents": [
     {
+      "name": "Collector on gpt-6-luna",
+      "calls": 3,
+      "answeredInSchema": 3,
+      "p50Ms": 26353,
+      "p95Ms": 30443,
+      "costUsd": 0.011913
+    },
+    {
       "name": "Drafter on gpt-6.2-sol",
       "calls": 18,
       "answeredInSchema": 18,
-      "p50Ms": 3122,
-      "p95Ms": 6254,
-      "costUsd": 0.080672
+      "p50Ms": 3336,
+      "p95Ms": 5889,
+      "costUsd": 0.08480599999999999
     },
     {
       "name": "Examiner on gemini-3.5-flash-lite",
-      "calls": 98,
-      "answeredInSchema": 95,
-      "p50Ms": 13655,
+      "calls": 100,
+      "answeredInSchema": 99,
+      "p50Ms": 13600,
       "p95Ms": 36858,
-      "costUsd": 0
+      "costUsd": 0.05436470000000001
     },
     {
       "name": "Examiner on gemini-3.6-flash",
-      "calls": 3,
+      "calls": 1,
       "answeredInSchema": 1,
       "p50Ms": 46341,
       "p95Ms": 46341,
       "costUsd": 0
-    },
-    {
-      "name": "Collector on gpt-6-luna",
-      "calls": 4,
-      "answeredInSchema": 4,
-      "p50Ms": 1964,
-      "p95Ms": 9738,
-      "costUsd": 0.0016325600000000001
     }
   ],
   "failedRuns": [
@@ -624,5 +795,20 @@
       "kind": "heir",
       "error": "Step \"step//./workflows/heir//readyStep\" failed after 5 retries: The heir host answered 503"
     }
-  ]
+  ],
+  "standInRivals": {
+    "successor": {
+      "model": "gpt-6-luna",
+      "total": 300,
+      "matched": 259,
+      "right": 248
+    },
+    "again": {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "total": 300,
+      "matched": 297,
+      "right": 236
+    },
+    "heirAnswersOutsideTheIntents": 26
+  }
 }
