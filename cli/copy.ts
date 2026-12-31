@@ -1,3 +1,18 @@
+import { longDate } from "../lib/format";
+import type { StatusKind } from "../lib/schemas/status";
+
+const statusWords: Record<StatusKind, string> = {
+  retired: "Retired",
+  rerouted: "Rerouted",
+  dying: "Dying",
+  fine: "Fine",
+  no_successor: "No successor",
+  unknown: "Unknown ID",
+};
+
+export const statusWord = (status: StatusKind, date: string | null) =>
+  status === "dying" && date ? `Dying ${longDate(date)}` : statusWords[status];
+
 const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
 
 export const usage = {
@@ -16,6 +31,10 @@ export const usage = {
 export const scan = {
   summary: (ids: number, dying: number, date: string, model: string, location: string) =>
     `${plural(ids, "model ID")}. ${dying} dying, first on ${date} (${model} in ${location}).`,
+  nothingDying: (ids: number, retired: number, rerouted: number) =>
+    `${plural(ids, "model ID")}. None dying. ${retired} retired. ${rerouted} rerouted.`,
+  none: (files: number) => `No model IDs found in ${plural(files, "file")}.`,
+  scheduleUnreachable: (reason: string) => `Couldn't read a provider's schedule: ${reason}.`,
 } as const;
 
 export const record = {

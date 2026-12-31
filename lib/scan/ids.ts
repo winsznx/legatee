@@ -1,4 +1,5 @@
 import type { Provider } from "@/lib/schemas/status";
+import { isSecretFile } from "./secrets";
 
 export interface IdHit {
   modelId: string;
@@ -25,9 +26,9 @@ export const gitGrepPattern =
   "ft:gpt|gpt-[0-9a-z]|chatgpt-|[\"'`]o[134]|text-embedding|text-moderation|text-(davinci|curie|babbage|ada)|omni-moderation|whisper-|tts-1|dall-e-|claude-|gemini-|embedding-00|imagen-|veo-";
 
 const skippedPaths =
-  /(^|\/)(\.env[^/]*|[^/]*\.(pem|key|p12|pfx|lock|map|min\.js|svg|ipynb)|package-lock\.json|pnpm-lock\.yaml|id_rsa[^/]*)$|(^|\/)(node_modules|dist|build|vendor)\//;
+  /(^|\/)([^/]*\.(lock|map|min\.js|svg|ipynb)|package-lock\.json|pnpm-lock\.yaml)$|(^|\/)(node_modules|dist|build|vendor)\//;
 
-export const isScannable = (file: string) => !skippedPaths.test(file);
+export const isScannable = (file: string) => !skippedPaths.test(file) && !isSecretFile(file);
 
 export function idsInLine(text: string): Pick<IdHit, "modelId" | "provider">[] {
   const hits = new Map<string, Provider>();
