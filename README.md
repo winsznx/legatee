@@ -6,7 +6,7 @@ On 31 Dec 2026 the old model answered 300 held-out rows for the last recorded ti
 
 ## Try it in 60 seconds, no sign-up
 
-Live: **https://legatee-app.vercel.app**
+Live: **https://legatee-app.vercel.app**. Film, 2 minutes: **https://youtu.be/rGPuh-YLfms**
 
 1. Open the site. The heir's result is on the first screen.
 2. Press "Open the heir case", tap a sample, press "Ask both". The old model's answer appears beside the heir's, usually within 30 seconds. Scroll to the misses.
@@ -213,6 +213,7 @@ The first commit is dated 30 Dec 2026, Lagos time. Nothing here existed before t
 | Banking77 by PolyAI (CC-BY-4.0) | The stand-in case |
 | [pengfeng/ask.py](https://github.com/pengfeng/ask.py), [dbos-inc/research-agent-prototype](https://github.com/dbos-inc/research-agent-prototype), [smcady/Cairn](https://github.com/smcady/Cairn) (all MIT) | The three cases |
 | Libre Caslon Text, Courier Prime (OFL) | Type |
+| Cartesia | The film's narration, an AI voice |
 
 ## Limits
 
