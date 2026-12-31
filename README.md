@@ -148,6 +148,8 @@ Nobody's upstream repo was touched. The pull requests are on forks.
 | [dbos-inc/research-agent-prototype](https://github.com/dbos-inc/research-agent-prototype) at `6b80659` | `gemini-2.5-flash` to `gemini-3.5-flash-lite` | 12, all generated, without the search tool | None. The old model is gone | [10 hold, 2 broken](https://legatee-app.vercel.app/runs/7c255b4fc2) | [#2](https://github.com/winsznx/research-agent-prototype/pull/2) |
 | [smcady/Cairn](https://github.com/smcady/Cairn) at `10ced72` | `claude-sonnet-4-5-20250929` to `claude-sonnet-5-6` | 61, 4 from the repo | None. No Anthropic key | [Not run](https://legatee-app.vercel.app/runs/10ead616f1) | [#2](https://github.com/winsznx/Cairn/pull/2) |
 
+The full connect flow has run once on the live site, on 31 Dec 2026, from GitHub sign-in to [ask.py #2](https://github.com/winsznx/ask.py/pull/2), opened by the button. In that run 7 of 25 cases hold and 18 weren't run, because the judge couldn't answer in both orders.
+
 With no old answers, `Holds` means only that the successor answered and the answer parses. In the last ask.py run the prompt edits didn't help, so none were kept. [The run before it](https://legatee-app.vercel.app/runs/014d1d1917) kept two and went from 19 holding to 20.
 
 A case that doesn't hold is written out in full on its page and in its pull request.
