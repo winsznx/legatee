@@ -4,9 +4,10 @@ import { hashKey, seal } from "../guard/seal";
 import { newKey } from "../ids";
 import { toJsonl } from "../jsonl";
 import { heirFiles, type HeirRequest } from "../pipeline/heir";
+import { startRun } from "../pipeline/start-run";
 import type { HeirRecord, HeldOutRow } from "../schemas/heir";
 import { putPrivate } from "../store/files";
-import { createRun, saveHeir, saveProviderKey, updateRun } from "../store/queries";
+import { createRun, saveHeir, saveProviderKey } from "../store/queries";
 import { createHash } from "node:crypto";
 import type { Candidate } from "./trainfile";
 
@@ -53,7 +54,6 @@ export async function startHeir({ record, request, heldOut, candidates, testamen
     owner,
     hashKey(key),
   );
-  const run = await start(heirWorkflow, [{ ...request, slug, adapter: `${slug}-${request.runId}`, ownKey: Boolean(providerKey) }]);
-  await updateRun(request.runId, { workflowId: run.runId });
+  await startRun(request.runId, () => start(heirWorkflow, [{ ...request, slug, adapter: `${slug}-${request.runId}`, ownKey: Boolean(providerKey) }]));
   return { runId: request.runId, key };
 }

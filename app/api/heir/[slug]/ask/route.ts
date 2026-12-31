@@ -13,7 +13,7 @@ import { newId } from "@/lib/ids";
 import { askHeir, HeirUnreachableError } from "@/lib/providers/heir";
 import { chat } from "@/lib/providers/openai";
 import type { ProviderReply } from "@/lib/schemas/replay";
-import { createRun, updateRun } from "@/lib/store/queries";
+import { createRun, heirOwner, updateRun } from "@/lib/store/queries";
 import { Trace } from "@/lib/trace/record";
 
 export const maxDuration = 90;
@@ -35,7 +35,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/heir
   const { heir } = found;
   const key = process.env.OPENAI_API_KEY;
   const id = newId();
-  await createRun({ id, kind: "ask", subject: slug });
+  await createRun({ id, kind: "ask", subject: slug, owner: (await heirOwner(slug)) ?? undefined });
   const trace = new Trace(id);
   const budget = await Budget.open();
   const oldAnswers = heir.shutdown > new Date().toISOString().slice(0, 10) && key;

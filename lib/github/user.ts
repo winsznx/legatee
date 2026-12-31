@@ -23,13 +23,13 @@ export interface InstalledRepo {
 
 export async function installedRepos(userToken: string): Promise<InstalledRepo[]> {
   const octokit = withToken(userToken);
-  const { data } = await octokit.rest.apps.listInstallationsForAuthenticatedUser({ per_page: 100 });
+  const installations = await octokit.paginate(octokit.rest.apps.listInstallationsForAuthenticatedUser, { per_page: 100 });
   const lists = await Promise.all(
-    data.installations.map((installation) =>
-      octokit.rest.apps.listInstallationReposForAuthenticatedUser({ installation_id: installation.id, per_page: 100 }),
+    installations.map((installation) =>
+      octokit.paginate(octokit.rest.apps.listInstallationReposForAuthenticatedUser, { installation_id: installation.id, per_page: 100 }),
     ),
   );
-  return lists.flatMap((list) => list.data.repositories.map((repo) => ({ fullName: repo.full_name, private: repo.private })));
+  return lists.flat().flatMap((repo) => (repo.permissions?.push ? [{ fullName: repo.full_name, private: repo.private }] : []));
 }
 
 export const canUse = async (userToken: string, fullName: string) =>

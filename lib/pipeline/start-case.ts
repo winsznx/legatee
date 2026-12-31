@@ -3,14 +3,14 @@ import { migrateWorkflow } from "@/workflows/migrate";
 import type { CaseDefinition } from "../cases";
 import { runCapUsd } from "../guard/spend";
 import { newId } from "../ids";
-import { createRun, updateRun } from "../store/queries";
+import { createRun } from "../store/queries";
+import { startRun } from "./start-run";
 
 export async function startCase({ upstream, fork, pair }: CaseDefinition, waitSeconds: number): Promise<string> {
   const runId = newId();
   await createRun({ id: runId, kind: "migrate", subject: upstream });
-  const run = await start(migrateWorkflow, [
-    { runId, repo: upstream, fork, pair, maxIterations: 4, capUsd: runCapUsd(), ownKey: false, asOwner: true, waitSeconds },
-  ]);
-  await updateRun(runId, { workflowId: run.runId });
+  await startRun(runId, () =>
+    start(migrateWorkflow, [{ runId, repo: upstream, fork, pair, maxIterations: 4, capUsd: runCapUsd(), ownKey: false, asOwner: true, waitSeconds }]),
+  );
   return runId;
 }

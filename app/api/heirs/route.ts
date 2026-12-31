@@ -7,6 +7,7 @@ import { planExpansion, trainerMinimum } from "@/lib/heir/expand";
 import { startHeir } from "@/lib/heir/start";
 import { buildTrainingFile, type Candidate } from "@/lib/heir/trainfile";
 import { standin } from "@/lib/heir/standin";
+import { takeTurn } from "@/lib/guard/limits";
 import { estimateUsd } from "@/lib/guard/prices";
 import type { HeirEstimate } from "@/lib/schemas/heir";
 import { readBody, refuse } from "@/lib/http";
@@ -35,6 +36,8 @@ export async function POST(request: Request) {
   if (!body) return refuse(400, "bad_request", repoApp.states.badRequest);
   const session = await readSession();
   if (!session || !(await canUse(session.token, body.repo))) return refuse(403, "not_installed", repoApp.states.notInstalled);
+  const turn = await takeTurn(body.confirmed ? "train" : "estimate", session.login);
+  if (!turn.allowed) return refuse(429, "visitor_limit", repoApp.states.tooMany(turn.limit, turn.scope));
   const status = await checkKey("openai", body.key);
   if (status !== 200) return refuse(400, "key_refused", repoApp.states.keyRefused("OpenAI", status));
   const base = body.model.split(":")[1] ?? "";

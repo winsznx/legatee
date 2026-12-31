@@ -8,6 +8,8 @@ export interface CaseDefinition {
   pair: Pair;
 }
 
+export const pipelineChangedAt = "2026-12-31T11:10:00.000Z";
+
 export const caseDefinitions: readonly CaseDefinition[] = [
   {
     slug: "ask-py",

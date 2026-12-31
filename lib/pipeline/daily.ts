@@ -1,19 +1,22 @@
 import { getRun, start } from "workflow/api";
 import { scheduleWorkflow } from "@/workflows/schedule";
-import { caseDefinitions, type CaseDefinition } from "../cases";
+import { caseDefinitions, pipelineChangedAt, type CaseDefinition } from "../cases";
 import { pullFor } from "../github/pulls";
 import { startStandIn } from "../heir/start-stand-in";
 import { standin } from "../heir/standin";
 import { serverKeys } from "../replay/ask";
 import type { Run, RunStatus } from "../schemas/run";
 import { newId } from "../ids";
-import { attempts, createRun, readHeir, updateRun, workflowOf } from "../store/queries";
+import { attempts, createRun, deleteProviderKeysBefore, readHeir, updateRun, workflowOf } from "../store/queries";
 import { startCase } from "./start-case";
 
 const apartSeconds = 360;
 const finished = new Set<RunStatus>(["succeeded", "failed", "stopped"]);
 
+const longestRunMs = 24 * 60 * 60_000;
+
 export async function daily(): Promise<void> {
+  await deleteProviderKeysBefore(new Date(Date.now() - longestRunMs));
   const id = newId();
   await createRun({ id, kind: "schedule", subject: "schedules" });
   await start(scheduleWorkflow, [id]);
@@ -42,7 +45,8 @@ async function hasEnded(runId: string | null): Promise<boolean> {
   return true;
 }
 
-function isSettled({ status, summary }: Run, { pair }: CaseDefinition): boolean {
+function isSettled({ status, startedAt, summary }: Run, { pair }: CaseDefinition): boolean {
+  if (startedAt < pipelineChangedAt) return false;
   if (status !== "succeeded" || summary.kind !== "migrate") return false;
   const { after, reusedCases, baseline, baselineRun } = summary.migration;
   if (!reusedCases) return false;

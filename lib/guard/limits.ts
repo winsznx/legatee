@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { countUse } from "../store/queries";
 
-export const visitorLimits = { scan: 10, rerun: 5, ask: 10 } as const;
-export const dailyLimits = { scan: 400, rerun: 60, ask: 400 } as const;
+export const visitorLimits = { scan: 10, rerun: 20, ask: 10, migrate: 10, estimate: 20, train: 2 } as const;
+export const dailyLimits = { scan: 400, rerun: 100, ask: 400, migrate: 60, estimate: 200, train: 5 } as const;
 export type LimitedAction = keyof typeof visitorLimits;
 
 export type LimitResult = { allowed: true } | { allowed: false; scope: "visitor" | "day"; limit: number };

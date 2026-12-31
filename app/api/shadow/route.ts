@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const at = new Date().toISOString();
   await addShadowPairs(
     body.heir,
-    body.pairs.map(({ requestId, input, old, heir }) => ({ requestId, input: redact(input), old, heir, matched: sameAnswer(old, heir), at })),
+    body.pairs.map(({ requestId, input, old, heir }) => ({ requestId, input: redact(input), old: redact(old), heir: redact(heir), matched: sameAnswer(old, heir), at })),
   );
   return Response.json({ received: body.pairs.length }, { status: 202 });
 }
