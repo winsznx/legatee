@@ -1,0 +1,14 @@
+{
+  "read": 1200,
+  "kept": 1200,
+  "dropped": {
+    "duplicate": 0,
+    "empty": 0,
+    "leaked": 0
+  },
+  "origins": {
+    "original": 0,
+    "distilled": 1200,
+    "augmented": 0
+  }
+}
