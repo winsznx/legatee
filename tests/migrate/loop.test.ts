@@ -3,7 +3,8 @@ import { Budget } from "@/lib/guard/spend";
 import { migrationLoop } from "@/lib/migrate/loop";
 import { renderCase } from "@/lib/replay/cases";
 import type { CallTemplate, CaseResult, MigrationPatch } from "@/lib/schemas/replay";
-import { memoryTrace, reply, runner } from "../support";
+import { diffBudget } from "@/lib/migrate/patch";
+import { at, memoryTrace, rejected, reply, runner } from "../support";
 
 const { askModel, draftPrompts } = vi.hoisted(() => ({ askModel: vi.fn(), draftPrompts: vi.fn() }));
 vi.mock("@/lib/replay/ask", () => ({ askModel }));
@@ -75,4 +76,27 @@ test("a loop that hits the spend cap keeps the last good patch", async () => {
   expect(result.patch.prompts).toEqual([]);
   expect(result.after[0]?.verdict).toBe("changed");
   expect((await guardrails())[0]?.rule).toBe("spend");
+});
+
+test("a case broken by a rejected parameter runs again without it, before any prompt edit", async () => {
+  const cased = renderCase({ ...template, params: { max_tokens: 50 } }, 0, "case-01", {}, { origin: "repo", inputSource: null });
+  const message = "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.";
+  const rule = { model: "gpt-6-luna", param: "max_tokens", status: 400, message, learnedAt: at, runId: "test-run" };
+  const failed: CaseResult[] = [
+    { caseId: "case-01", verdict: "broken", decidedBy: "answered", note: "", baseline: "paired", old: reply("blue"), next: rejected(400, message, "max_tokens"), judge: [] },
+  ];
+  askModel.mockResolvedValue(reply("blue"));
+  const context = runner(memoryTrace().trace, { rejected: new Map([["gpt-6-luna:max_tokens", rule]]) });
+  const result = await migrationLoop(context, { ...input, set: { templates: [template], cases: [cased] }, before: failed });
+  expect(result.after).toMatchObject([{ verdict: "holds", baseline: "paired" }]);
+  expect(askModel.mock.calls[0]?.[2]).toMatchObject({ params: { max_completion_tokens: 50 } });
+  expect(draftPrompts).not.toHaveBeenCalled();
+});
+
+test("a patch over the diff budget is stopped even with no prompt edit", async () => {
+  const { trace, guardrails } = memoryTrace();
+  const many = { [file]: 'm = "gpt-4.1-mini"\n'.repeat(diffBudget.lines) };
+  const result = await migrationLoop(runner(trace), { ...input, files: many, before: [] });
+  expect(result.stopped).toContain(`The budget is ${diffBudget.lines}`);
+  expect(await guardrails()).toMatchObject([{ rule: "diff_budget" }]);
 });

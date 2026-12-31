@@ -4,7 +4,7 @@ import type { CaseResult } from "@/lib/schemas/replay";
 import { keysFor } from "@/lib/pipeline/keys";
 import { migrate, prepareCases, replayBefore, type MigrateInput, type Prepared } from "@/lib/pipeline/migrate";
 import { checkOut } from "@/lib/pipeline/scan";
-import { deleteProviderKey, updateRun } from "@/lib/store/queries";
+import { deleteProviderKey, runOwner, updateRun } from "@/lib/store/queries";
 import { traced } from "./trace";
 
 export interface MigrateRequest {
@@ -39,6 +39,7 @@ async function checkOutStep(request: MigrateRequest): Promise<MigrateInput> {
   await updateRun(runId, { status: "running" });
   return traced(runId, request, async (trace) => ({
     repo,
+    owner: await runOwner(runId),
     fork,
     pair,
     maxIterations,

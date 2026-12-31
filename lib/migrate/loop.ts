@@ -55,7 +55,7 @@ export async function migrationLoop(context: RunnerContext, input: LoopInput): P
   );
   const kinds = new Map(before.map((result) => [result.caseId, result.baseline]));
   let templates = set.templates;
-  let results = before;
+  let results = await retryRejected(context, set.cases, before, oldAnswers);
   let iterations = 0;
   let stopped: string | null = null;
 
@@ -137,9 +137,41 @@ export async function migrationLoop(context: RunnerContext, input: LoopInput): P
   }
   if (!stopped && results.some(needsWork)) stopped = `Iteration cap of ${maxIterations} reached.`;
 
-  const final = applyPatch(files, patch, pair.from, pair.to);
+  const final = await trace.tool(
+    "files.patch",
+    { from: pair.from, to: pair.to, files: Object.keys(files).length },
+    async () => {
+      const applied = applyPatch(files, patch, pair.from, pair.to);
+      return { ...applied, diff: diffOf(files, applied.files) };
+    },
+    { preview: ({ diff }) => diff },
+  );
   for (const refusal of final.refusals) trace.guardrail(refusal);
-  return { patch, after: results, diff: diffOf(files, final.files), files: final.files, iterations, stopped };
+  const over = overBudget(final.diff);
+  if (over) {
+    trace.guardrail({ rule: "diff_budget", subject: pair.from, reason: over });
+    stopped = over;
+  }
+  return { patch, after: results, diff: final.diff, files: final.files, iterations, stopped };
+}
+
+async function retryRejected(context: RunnerContext, cases: readonly ReplayCase[], before: CaseResult[], oldAnswers: Baselines): Promise<CaseResult[]> {
+  const { pair, rejected, trace } = context;
+  const refused = new Set(before.filter(({ next }) => next?.status === 400).map(({ caseId }) => caseId));
+  const again = cases.filter(({ id, params }) => refused.has(id) && Object.keys(params).some((name) => rejected.has(`${pair.to}:${name}`)));
+  if (!again.length) return before;
+  trace.route(codeStep("Runner", "Run the refused cases again", { message: `${again.length} cases, without the parameters ${pair.to} rejects` }));
+  const baselines: Baselines = new Map(
+    again.flatMap(({ id, hash }) => {
+      const saved = oldAnswers.get(id);
+      return saved ? [[hash, saved] as const] : [];
+    }),
+  );
+  const rerun = new Map((await replayAll(context, again, baselines, false)).map((result) => [result.caseId, result]));
+  return before.map((result) => {
+    const fresh = rerun.get(result.caseId);
+    return fresh && fresh.verdict !== "not_run" ? { ...fresh, baseline: result.baseline } : result;
+  });
 }
 
 function rerender(replay: ReplayCase, templates: readonly CallTemplate[]): ReplayCase {

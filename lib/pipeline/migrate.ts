@@ -10,12 +10,13 @@ import { searchIsRefused, searchRefused } from "../replay/search";
 import { searchTool } from "../providers/google";
 import type { CallTemplate, RejectedParam, ReplayCase } from "../schemas/replay";
 import type { Migration, UncheckedSite } from "../schemas/run";
-import type { Inventory } from "../schemas/scan";
+import type { Inventory, SeenReroute } from "../schemas/scan";
 import type { BaselineKind } from "../schemas/status";
 import { baselineFor, latestRun, learnRejectedParam, rejectedParamsFor, saveBaseline, saveReroute } from "../store/queries";
 import type { Trace } from "../trace/record";
 
 export interface MigrateInput {
+  owner: string | null;
   repo: string;
   fork: string | null;
   pair: Pair;
@@ -28,8 +29,8 @@ export interface MigrateInput {
 export type Prepared = Awaited<ReturnType<typeof prepareCases>>;
 
 export async function prepareCases(input: MigrateInput, trace: Trace, budget: Budget) {
-  const { repo, pair, texts, context } = input;
-  const last = await latestRun("migrate", repo);
+  const { repo, owner, pair, texts, context } = input;
+  const last = await latestRun("migrate", repo, owner);
   const previous = last?.summary.kind === "migrate" && last.summary.migration.from === pair.from ? last.summary.migration : null;
   const set = await buildCases(pair.provider, texts, context, previous, trace, budget);
   if (last && set.reused) {
@@ -41,7 +42,7 @@ export async function prepareCases(input: MigrateInput, trace: Trace, budget: Bu
 
 export async function runnerContext(input: Pick<MigrateInput, "pair">, keys: ProviderKeys, cases: readonly ReplayCase[], trace: Trace, budget: Budget): Promise<RunnerContext> {
   const { pair } = input;
-  const rules = await rejectedParamsFor([pair.from, pair.to]);
+  const rules = await rejectedParamsFor([pair.from, pair.to], trace.runId);
   return {
     pair,
     keys,
@@ -50,7 +51,7 @@ export async function runnerContext(input: Pick<MigrateInput, "pair">, keys: Pro
     withoutSearch: await searchIsRefused(pair, keys, cases, trace),
     rejected: new Map(rules.map((rule) => [`${rule.model}:${rule.param}`, rule])),
     onRejected: (rule: RejectedParam) => learnRejectedParam(rule),
-    onReroute: (seen) => saveReroute(pair.provider, seen, trace.runId),
+    ...(budget.replayPayer === "legatee" && { onReroute: (seen: SeenReroute) => saveReroute(pair.provider, seen, trace.runId) }),
   };
 }
 
@@ -58,9 +59,9 @@ export async function replayBefore(input: MigrateInput, prepared: Prepared, keys
   const { repo, pair, inventory } = input;
   const { set } = prepared;
   const context = await runnerContext(input, keys, set.cases, trace, budget);
-  const applied = [...context.rejected.values()].filter((rule) => rule.runId !== trace.runId);
-  for (const rule of applied) {
-    trace.memory({ action: "read", store: "rejected_params", detail: `Applied a known rule: ${rule.model} rejects \`${rule.param}\`.`, count: 1, fromRun: rule.runId });
+  for (const rule of context.rejected.values()) {
+    const count = set.cases.filter(({ params }) => rule.param in params).length;
+    if (count) trace.memory({ action: "read", store: "rejected_params", detail: `Applied a known rule: ${rule.model} rejects \`${rule.param}\`.`, count, fromRun: rule.runId });
   }
   const saved = await baselineFor(repo, pair.from);
   const used = set.cases.filter((replay) => saved.has(replay.hash));
@@ -96,20 +97,14 @@ export async function migrate(
   const { repo, fork, pair, inventory, texts, maxIterations } = input;
   const { set } = prepared;
   const context = await runnerContext(input, keys, set.cases, trace, budget);
-  const loop = await trace.tool(
-    "files.patch",
-    { from: pair.from, to: pair.to, files: Object.keys(texts).length },
-    () =>
-      migrationLoop(context, {
-        files: texts,
-        sites: sitesFor(pair.provider, texts),
-        set,
-        before,
-        ids: idEdits(inventory.findings, texts, pair.from, pair.to),
-        maxIterations,
-      }),
-    { preview: (result) => result.diff },
-  );
+  const loop = await migrationLoop(context, {
+    files: texts,
+    sites: sitesFor(pair.provider, texts),
+    set,
+    before,
+    ids: idEdits(inventory.findings, texts, pair.from, pair.to),
+    maxIterations,
+  });
   trace.record("MigrationPatch", loop.patch);
   const baseline = (["paired", "recorded", "none"] satisfies BaselineKind[]).find((kind) => before.some((result) => result.baseline === kind)) ?? "none";
   const unrunnable = keys[pair.provider] ? null : `No ${providerNames[pair.provider]} key was set for this run.`;

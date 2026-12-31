@@ -79,6 +79,16 @@ test("generated cases are labelled, open cases are written out and unchecked cal
   expect(body).toContain("`src/db.py:9`: The prompt is read from a database.");
 });
 
+test("other IDs in the repo that are going away are listed as not moved", () => {
+  const [finding] = migration.inventory.findings;
+  if (!finding) throw new Error("The fixture has a finding");
+  const other = [90, 207].map((line) => ({ ...finding, modelId: "claude-sonnet-4-5", status: "retired" as const, file: "main.py", line }));
+  const inventory = { ...migration.inventory, findings: [finding, ...other, { ...finding, modelId: "gpt-6-luna", status: "fine" as const }] };
+  const body = migrationBody({ ...migration, inventory }, "https://example.com/runs/1");
+  expect(body).toContain("`claude-sonnet-4-5` at `main.py:90`, `main.py:207` is also retired. This pull request doesn't move it.");
+  expect(body.match(/is also/g)).toHaveLength(1);
+});
+
 test("the old answers are saved in the repo with their case hashes", () => {
   const files = legateeFiles(migration, "run-1", "body");
   expect(Object.keys(files).sort()).toEqual([

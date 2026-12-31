@@ -1,10 +1,11 @@
-import { baselineWords, labelWords, pullRequest as copy, verdictWords } from "../../content/copy";
+import { baselineWords, labelWords, pullRequest as copy, statusWords, verdictWords } from "../../content/copy";
 import { longDate, providerNames } from "../format";
-import { applyPatch } from "../migrate/patch";
+import { applyPatch, diffOf, overBudget } from "../migrate/patch";
 import { readable } from "../replay/checks";
 import { countVerdicts } from "../replay/verdict";
 import type { CaseResult } from "../schemas/replay";
 import type { Migration, PullRequestRef } from "../schemas/run";
+import type { StatusKind } from "../schemas/status";
 import type { Trace } from "../trace/record";
 import { openPullRequest, PullRequestError } from "./pr";
 
@@ -17,6 +18,7 @@ const quote = (text: string) =>
     .join("\n");
 
 const folder = ".legatee";
+const gone = new Set<StatusKind>(["retired", "rerouted", "dying", "no_successor"]);
 
 function shutdownOf(migration: Migration): { date: string | null; url: string | null; status: string | null } {
   const finding = migration.inventory.findings.find((candidate) => candidate.modelId === migration.from);
@@ -37,6 +39,12 @@ export function migrationBody(migration: Migration, traceUrl: string): string {
   const generated = cases.filter((replay) => replay.origin === "generated").length;
   const list = (items: string[]) => (items.length ? items.map((item) => `- ${item}`).join("\n") : `- ${copy.none}`);
   const open = after.filter((result) => result.verdict !== "holds" && result.verdict !== "not_run");
+  const others = Object.entries(
+    Object.groupBy(
+      migration.inventory.findings.filter(({ modelId, status: at }) => modelId !== from && gone.has(at)),
+      ({ modelId }) => modelId,
+    ),
+  );
   const skipped = after.filter((result) => result.verdict === "not_run");
 
   const evidence = after.map((result) => {
@@ -62,6 +70,9 @@ export function migrationBody(migration: Migration, traceUrl: string): string {
     ...open.map((result) => written(result)),
     `## ${copy.headings.unchecked}`,
     list([
+      ...others.map(([model, found = []]) =>
+        copy.alsoDying(model, found.map(({ file, line }) => `\`${file}:${line}\``).join(", "), statusWords[found[0]?.status ?? "unknown"].toLowerCase()),
+      ),
       ...unchecked.map(({ source, reason }) => `\`${source.file}:${source.line}\`: ${reason}`),
       ...(skipped.length ? [copy.skipped(skipped.length, skipped[0]?.note ?? "")] : []),
       ...(stopped ? [stopped] : []),
@@ -138,6 +149,11 @@ export async function openMigrationPullRequest(migration: Migration, runId: stri
         const { files, refusals } = applyPatch(current, patch, from, to);
         for (const refusal of refusals) trace.guardrail(refusal);
         if (refusals[0]) throw new PullRequestError("refused", refusals[0].reason);
+        const over = overBudget(diffOf(current, files));
+        if (over) {
+          trace.guardrail({ rule: "diff_budget", subject: from, reason: over });
+          throw new PullRequestError("refused", over);
+        }
         return { ...files, ...legateeFiles(migration, runId, body) };
       },
     },

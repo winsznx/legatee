@@ -1,6 +1,7 @@
 import python from "@ast-grep/lang-python";
 import { parse, registerDynamicLanguage } from "@ast-grep/napi";
 import { languageOf, type CallSite } from "../scan/callsites";
+import { replacementIn } from "../replay/rejected";
 import type { MigrationPatch, RejectedParam } from "../schemas/replay";
 
 registerDynamicLanguage({ python });
@@ -28,16 +29,18 @@ export function removeRejected(
       const lines = text.split("\n");
       const { start, end } = node.range();
       const passage = lines.slice(start.line, end.line + 1).join("\n");
+      const replacement = replacementIn(rule.message);
+      const lead = uniqueLead(text, lines, start.line, passage);
+      const shared = { file: site.file, param: rule.param, reason: `${rule.model} rejects \`${rule.param}\`: ${rule.message}` };
+      if (replacement) {
+        const written = node.field(nameField)?.text() ?? "";
+        const name = written === rule.param ? replacement : camel(replacement);
+        edits.push({ ...shared, before: `${lead}${passage}`, after: `${lead}${passage.replace(node.text(), () => node.text().replace(written, name))}` });
+        continue;
+      }
       const alone = passage.trim().replace(/,$/, "") === node.text().trim();
       const kept = alone ? "" : passage.replace(new RegExp(`,?\\s*${escape(node.text())}`), "").replace(/\(\s*,\s*/, "(");
-      const lead = uniqueLead(text, lines, start.line, passage);
-      edits.push({
-        file: site.file,
-        before: `${lead}${passage}${alone ? "\n" : ""}`,
-        after: `${lead}${kept}`,
-        param: rule.param,
-        reason: `${rule.model} rejects \`${rule.param}\`: ${rule.message}`,
-      });
+      edits.push({ ...shared, before: `${lead}${passage}${alone ? "\n" : ""}`, after: `${lead}${kept}` });
     }
   }
   return edits;

@@ -1,5 +1,6 @@
 import { codeStep } from "../agents/router";
 import { stamp } from "../format";
+import { redact } from "../guard/redact";
 import { installationFor, repoToken } from "../github/app";
 import { CheckoutError, withCheckout } from "../scan/checkout";
 import { gatherContext } from "../scan/context";
@@ -56,7 +57,8 @@ export async function checkOut(repo: string, trace: Trace, { withContext = false
       durationMs: Date.now() - started,
     }),
   );
-  return { inventory, texts: inspection.texts, context };
+  const texts = Object.fromEntries(Object.entries(inspection.texts).map(([file, text]) => [file, redact(text)]));
+  return { inventory, texts, context };
 }
 
 function noteRefusals({ skipped }: Inspection, trace: Trace): void {

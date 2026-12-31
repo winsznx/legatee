@@ -38,6 +38,14 @@ test("a parameter the successor rejected is removed with the provider's reason",
   expect(files[file]).toBe(text.replace("        temperature=0.2,\n", "").replace("gpt-4.1-mini", "gpt-6-luna"));
 });
 
+test("a parameter the successor renamed is renamed, and its value stays", () => {
+  const capped = text.replace("temperature=0.2", "max_tokens=500");
+  const rule = { model: "gpt-6-luna", param: "max_tokens", status: 400, message: "Unsupported parameter. Use 'max_completion_tokens' instead.", learnedAt: at, runId: "r" };
+  const parameters = removeRejected(callSites(file, capped), { [file]: capped }, [rule]);
+  const { files } = applyPatch({ [file]: capped }, { ids, parameters, prompts: [] }, "gpt-4.1-mini", "gpt-6-luna");
+  expect(files[file]).toBe(capped.replace("max_tokens=500", "max_completion_tokens=500").replace("gpt-4.1-mini", "gpt-6-luna"));
+});
+
 test("the diff budget counts files and lines", () => {
   const before = Object.fromEntries(Array.from({ length: diffBudget.files + 1 }, (_, index) => [`f${index}.py`, "a\n"]));
   const after = Object.fromEntries(Object.keys(before).map((name) => [name, "b\n"]));

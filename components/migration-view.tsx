@@ -3,10 +3,12 @@ import type { ReactNode } from "react";
 import { cases as copy, pullRequest } from "@/content/copy";
 import type { CaseRun } from "@/lib/case-runs";
 import { longDate, stamp } from "@/lib/format";
+import { replacementIn } from "@/lib/replay/rejected";
 import { countVerdicts } from "@/lib/replay/verdict";
 import type { CaseResult, ReplayCase } from "@/lib/schemas/replay";
 import { Diff } from "./diff";
 import { EvidenceTable, type Row } from "./evidence-table";
+import { Inline } from "./inline";
 import { InventoryTable } from "./inventory-table";
 import { Baseline, Label } from "./marks";
 import { Page, Section } from "./page";
@@ -63,9 +65,14 @@ export function MigrationView({ migration, run, replayed, children }: CaseRun & 
             <h3>{copy.migration.parameters}</h3>
             {patch.parameters.length === 0 && <p className="mt-2 text-faded">{copy.migration.noParameters}</p>}
             <ul className="mt-2">
-              {[...new Set(patch.parameters.map((edit) => edit.param))].map((param) => (
-                <li key={param}>{copy.migration.rejected(to, param, patch.parameters.filter((edit) => edit.param === param).length)}</li>
-              ))}
+              {Object.entries(Object.groupBy(patch.parameters, (edit) => edit.param)).map(([param, edits = []]) => {
+                const renamed = replacementIn(edits[0]?.reason ?? "");
+                return (
+                  <li key={param}>
+                    <Inline text={renamed ? copy.migration.renamed(to, param, renamed, edits.length) : copy.migration.rejected(to, param, edits.length)} />
+                  </li>
+                );
+              })}
             </ul>
           </div>
           <div>
