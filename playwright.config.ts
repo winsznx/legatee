@@ -3,8 +3,7 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 120_000,
-  fullyParallel: true,
-  workers: 2,
+  workers: 1,
   use: { baseURL: process.env.LEGATEE_URL ?? "https://legatee-app.vercel.app" },
   projects: [
     { name: "phone", use: { viewport: { width: 375, height: 812 }, hasTouch: true } },
