@@ -242,6 +242,7 @@ The first commit is dated 30 Dec 2026, Lagos time. Nothing here existed before t
 - A judge is a model and can be wrong. Asking it in both orders catches some of that.
 
 **Keys and access**
+- The connect flow's parts have unit tests. The full path from sign-in to pull request hasn't been run on the live site yet.
 - On a connected repo the replays run on your key. The agents that read the repo, judge answers and draft edits run on Legatee's OpenAI and Gemini keys. The Gemini key is on the free tier, where Google may use what it's sent to improve its products. Don't connect a repo whose prompts are confidential.
 - A model with no known price counts at the dearest listed rate.
 - The GitHub webhook checks its signature and does nothing else.
