@@ -11,7 +11,6 @@ import { attempts, createRun, readHeir, updateRun } from "../store/queries";
 import { startCase } from "./start-case";
 
 const apartSeconds = 360;
-const runsPerCase = 2;
 const finished = new Set<RunStatus>(["succeeded", "failed", "stopped"]);
 
 export async function daily(): Promise<void> {
@@ -24,10 +23,9 @@ export async function daily(): Promise<void> {
 
   let waiting = 0;
   for (const definition of caseDefinitions) {
-    const runs = await attempts("migrate", definition.upstream);
-    const [last] = runs;
+    const [last] = await attempts("migrate", definition.upstream);
     if (last && !finished.has(last.status)) continue;
-    if (runs.filter((run) => ranSomething(run, definition)).length < runsPerCase) {
+    if (!last || !isSettled(last, definition)) {
       await startCase(definition, waiting * apartSeconds);
       waiting += 1;
     } else if (last?.summary.kind === "migrate" && !last.summary.migration.pull) {
@@ -37,7 +35,11 @@ export async function daily(): Promise<void> {
   }
 }
 
-function ranSomething({ status, summary }: Run, { pair }: CaseDefinition): boolean {
+function isSettled({ status, summary }: Run, { pair }: CaseDefinition): boolean {
   if (status !== "succeeded" || summary.kind !== "migrate") return false;
-  return !serverKeys()[pair.provider] || summary.migration.after.some((result) => result.verdict !== "not_run");
+  const { after, reusedCases, baseline, baselineRun } = summary.migration;
+  if (!reusedCases) return false;
+  if (!serverKeys()[pair.provider]) return true;
+  const ran = after.filter((result) => result.verdict !== "not_run").length;
+  return ran * 2 > after.length && (baselineRun !== null || baseline === "none");
 }
