@@ -1,3 +1,5 @@
+import { docPages } from "./docs";
+import type { HeirEstimate } from "@/lib/schemas/heir";
 import type { CheckName } from "@/lib/schemas/replay";
 import type { BaselineKind, LabelKind, StatusKind, VerdictKind } from "@/lib/schemas/status";
 
@@ -558,6 +560,10 @@ export const repoApp = {
     base: "Base model",
     augment: "Let Adaption add rows if there are too few",
     estimate: "Recording the old model's answers is billed to your key and stops at the spend cap. Training is billed to Legatee's Adaption account.",
+    seeEstimate: "See the cost",
+    estimated: ({ read, kept, heldOut, added, recordingUsd }: HeirEstimate) =>
+      `${kept.toLocaleString("en-US")} of ${plural(read, "training row")} kept.${added ? ` Adaption adds ${added.toLocaleString("en-US")}.` : ""} Recording ${plural(heldOut, "held-out answer")} costs about ${recordingUsd === null ? "an unknown amount, since no price is known for this model" : `$${Math.max(recordingUsd, 0.01).toFixed(2)}`} on your key.`,
+    notServed: (model: string) => `${model} (this heir host can't serve it)`,
     keyFor: (provider: string) => `${provider} key`,
     successor: "Successor",
     spendCap: "Spend cap",
@@ -636,17 +642,7 @@ export const pullRequest = {
 
 export const docs = {
   title: "Docs",
-  pages: {
-    quickstart: "Quickstart",
-    statuses: "How statuses are decided",
-    "replay-set": "How the replay set is built",
-    checks: "Checks and the judge",
-    migration: "The migration loop",
-    heir: "The heir",
-    "pull-request": "The pull request",
-    guardrails: "Guardrails",
-    cli: "The CLI",
-    "run-it-yourself": "Run it yourself",
-    json: "JSON output",
-  },
+  limits: "Known limits are in the README.",
+  readme: "Read the README",
+  pages: docPages,
 } as const;

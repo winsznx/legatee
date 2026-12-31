@@ -6,6 +6,9 @@ import { ChatFileError, parseChatFile, sharedSystem, splitHeldOut } from "@/lib/
 import { planExpansion, trainerMinimum } from "@/lib/heir/expand";
 import { startHeir } from "@/lib/heir/start";
 import { buildTrainingFile, type Candidate } from "@/lib/heir/trainfile";
+import { standin } from "@/lib/heir/standin";
+import { estimateUsd } from "@/lib/guard/prices";
+import type { HeirEstimate } from "@/lib/schemas/heir";
 import { readBody, refuse } from "@/lib/http";
 import { newId } from "@/lib/ids";
 import { checkKey } from "@/lib/providers/check-key";
@@ -20,9 +23,10 @@ const Body = z.object({
   training: z.string().max(4_000_000).default(""),
   trainingFileId: z.string().regex(/^file-[\w-]+$/).optional(),
   heldOut: z.string().max(4_000_000).default(""),
-  baseModel: z.string().max(100),
+  baseModel: z.literal(standin.baseModel),
   letTrainerAdd: z.boolean().default(false),
   capUsd: z.number().positive().max(50),
+  confirmed: z.boolean().default(false),
   key: z.string().min(8).max(400),
 });
 
@@ -50,6 +54,16 @@ export async function POST(request: Request) {
     const { report } = buildTrainingFile(candidates, heldOut.map((row) => row.input), (input) => input);
     const { augment, missing } = planExpansion(report, body.letTrainerAdd);
     if (missing && !augment) return refuse(422, "too_few_rows", repoApp.states.tooFewRows(trainerMinimum, report.kept));
+    if (!body.confirmed) {
+      const estimate: HeirEstimate = {
+        read: report.read,
+        kept: report.kept,
+        heldOut: heldOut.length,
+        added: augment,
+        recordingUsd: estimateUsd(body.model, heldOut.map((row) => prefix + row.input), heldOut.map((row) => row.answer)),
+      };
+      return Response.json(estimate);
+    }
     const runId = newId();
     const started = await startHeir({
       record: {

@@ -1,22 +1,48 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageTitle } from "@/components/page-title";
-import { docs } from "@/content/copy";
+import { Page } from "@/components/page";
+import { Prose } from "@/components/prose";
+import { docs, site } from "@/content/copy";
+import type { DocPage } from "@/content/docs";
 
-const titles = new Map<string, string>(Object.entries(docs.pages));
+const pages = new Map<string, DocPage>(Object.entries(docs.pages));
 
 export const dynamicParams = false;
 
-export function generateStaticParams() {
-  return [...titles.keys()].map((slug) => ({ slug }));
-}
+export const generateStaticParams = () => [...pages.keys()].map((slug) => ({ slug }));
 
 export async function generateMetadata({ params }: PageProps<"/docs/[slug]">): Promise<Metadata> {
-  return { title: titles.get((await params).slug) };
+  const page = pages.get((await params).slug);
+  return { title: page?.title, description: page?.summary };
 }
 
-export default async function DocPage({ params }: PageProps<"/docs/[slug]">) {
-  const title = titles.get((await params).slug);
-  if (!title) notFound();
-  return <PageTitle title={title} />;
+export default async function DocPageView({ params }: PageProps<"/docs/[slug]">) {
+  const { slug: current } = await params;
+  const page = pages.get(current);
+  if (!page) notFound();
+  return (
+    <Page>
+      <div className="grid gap-10 lg:grid-cols-[1fr_16rem]">
+        <article className="min-w-0">
+          <h1 className="mb-6">{page.title}</h1>
+          <Prose text={page.body} />
+        </article>
+        <nav aria-label={docs.title} className="border-t border-ink pt-4 lg:border-t-0 lg:pt-3">
+          <ul className="grid">
+            {[...pages].map(([slug, { title }]) => (
+              <li key={slug}>
+                <Link href={`/docs/${slug}`} aria-current={slug === current ? "page" : undefined} className="block py-2 aria-[current=page]:text-oxblood">
+                  {title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6">
+            {docs.limits} <a href={`${site.repo}#limits`}>{docs.readme}</a>
+          </p>
+        </nav>
+      </div>
+    </Page>
+  );
 }

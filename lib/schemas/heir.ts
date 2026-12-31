@@ -117,3 +117,12 @@ export const HeirRecord = z.object({
   pull: z.object({ url: z.url(), number: z.number().int(), repo: z.string(), files: z.array(z.string()) }).nullable(),
 });
 export type HeirRecord = z.infer<typeof HeirRecord>;
+
+export const HeirEstimate = z.object({
+  read: z.number().int(),
+  kept: z.number().int(),
+  heldOut: z.number().int(),
+  added: z.number().int(),
+  recordingUsd: z.number().nullable(),
+});
+export type HeirEstimate = z.infer<typeof HeirEstimate>;

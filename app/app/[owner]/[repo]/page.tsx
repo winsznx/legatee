@@ -6,6 +6,7 @@ import { connect, repoApp as copy, run as runCopy } from "@/content/copy";
 import { readSession } from "@/lib/auth/session";
 import { canUse } from "@/lib/github/user";
 import { stamp } from "@/lib/format";
+import { standin } from "@/lib/heir/standin";
 import { AdaptionTrainer } from "@/lib/heir/trainer/adaption";
 import { runsOf } from "@/lib/store/queries";
 
@@ -18,7 +19,7 @@ async function baseModels(): Promise<string[]> {
   const key = process.env.ADAPTION_API_KEY;
   if (!key) return [];
   const models = await new AdaptionTrainer(key).baseModels();
-  return models.map((model) => model.id).sort((a, b) => Number(b.startsWith("Qwen/Qwen3.5")) - Number(a.startsWith("Qwen/Qwen3.5")) || a.localeCompare(b));
+  return models.map((model) => model.id).sort((a, b) => a.localeCompare(b));
 }
 
 export default async function RepoPage({ params }: PageProps<"/app/[owner]/[repo]">) {
@@ -42,7 +43,7 @@ export default async function RepoPage({ params }: PageProps<"/app/[owner]/[repo
   return (
     <Page>
       <h1 className="break-words">{name}</h1>
-      <ConnectedRepo repo={name} inventory={lastScan?.kind === "scan" ? lastScan.inventory : null} baseModels={bases} />
+      <ConnectedRepo repo={name} inventory={lastScan?.kind === "scan" ? lastScan.inventory : null} baseModels={bases} servedBase={standin.baseModel} />
       {runs.length > 0 && (
         <Section title={copy.earlier}>
           <ul className="max-w-3xl border-t border-ink">
