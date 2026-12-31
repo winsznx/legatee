@@ -13,3 +13,4 @@ AGENTS.md
 .swc/
 next-env.d.ts
 *.tsbuildinfo
+test-results/

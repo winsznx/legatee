@@ -13,6 +13,7 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "legatee": "tsx cli/index.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx lib/store/migrate.ts",
