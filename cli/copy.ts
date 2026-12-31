@@ -1,4 +1,5 @@
 import { longDate } from "../lib/format";
+import type { ParityRow } from "../lib/schemas/heir";
 import type { StatusKind } from "../lib/schemas/status";
 
 const statusWords: Record<StatusKind, string> = {
@@ -54,4 +55,7 @@ export const record = {
 export const compare = {
   matched: (matched: number, total: number) => `Heir matched the old model on ${matched} of ${total} held-out rows.`,
   misses: (count: number) => `${plural(count, "miss", "misses")}.`,
+  miss: ({ row, input, old, heir }: ParityRow) => `Row ${row}: ${JSON.stringify(input)}\n  old:  ${old}\n  heir: ${heir}`,
+  refused: (row: number, status: number, message: string) => `The heir refused row ${row}: ${status}. ${message}`,
+  unreachable: (url: string) => `Couldn't reach ${url}.`,
 } as const;
