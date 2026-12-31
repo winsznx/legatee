@@ -527,6 +527,15 @@ export const guardrails = {
 
 export const connect = {
   title: "Connect",
+  intro: "Legatee reads the repos you install it on and opens pull requests there, only when you press the button.",
+  first: "First, tell GitHub who you are.",
+  signedIn: (login: string) => `Signed in as ${login}.`,
+  signInFailed: "GitHub didn't finish the sign-in. Try it again.",
+  second: "Then choose which repos Legatee can read and open pull requests on.",
+  repos: "Your repos",
+  noRepos: "No repo yet. Install Legatee on one.",
+  reposFailed: "GitHub didn't list your repos. Reload the page.",
+  private: "Private",
   signIn: "Sign in with GitHub",
   install: "Install Legatee on a repo",
 } as const;
@@ -534,7 +543,22 @@ export const connect = {
 export const repoApp = {
   migrate: "Migrate",
   trainHeir: "Train an heir",
+  signInFirst: "Sign in to open this repo.",
+  scanAgain: "Scan again",
+  earlier: "Earlier runs",
+  starting: "Starting",
+  cancel: "Cancel",
+  openHeir: "Open the heir case",
+  heirKey: "This is your heir's key. It's shown once, so copy it now.",
   form: {
+    training: "Training file (JSONL, up to 4 MB)",
+    fileId: "Or a saved OpenAI file ID",
+    heldOut: "Held-out rows (JSONL)",
+    heldOutNote: "Leave it empty and Legatee holds out 10 percent of the training rows.",
+    base: "Base model",
+    augment: "Let Adaption add rows if there are too few",
+    estimate: "Recording the old model's answers is billed to your key and stops at the spend cap. Training is billed to Legatee's Adaption account.",
+    keyFor: (provider: string) => `${provider} key`,
     successor: "Successor",
     spendCap: "Spend cap",
     iterationCap: "Iteration cap",
@@ -542,6 +566,8 @@ export const repoApp = {
     providerKeyNote: "Used for this run, then deleted.",
   },
   openPullRequest: "Open pull request",
+  opening: "Opening",
+  nothingPushed: "Nothing is pushed until you press this.",
   states: {
     notInstalled: "Install Legatee on this repo first.",
     badRequest: "That request is missing something. Check the form and try again.",
