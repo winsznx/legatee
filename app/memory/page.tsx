@@ -14,11 +14,11 @@ export const metadata: Metadata = { title: copy.title };
 
 type Shown = MemoryEvent & { runId: string; at: string };
 
-function Moments({ title, events }: { title: string; events: readonly Shown[] }) {
+function Moments({ title, events, empty }: { title: string; events: readonly Shown[]; empty: string }) {
   return (
     <div className="min-w-0">
       <h3>{title}</h3>
-      {events.length === 0 && <p className="mt-2 text-faded">{copy.notUsed}</p>}
+      {events.length === 0 && <p className="mt-2 text-faded">{empty}</p>}
       <ul className="mt-2">
         {events.slice(0, 4).map((event) => (
           <li key={`${event.runId}${event.at}${event.detail}`} className="border-b border-rule py-2">
@@ -47,15 +47,15 @@ export default async function MemoryPage() {
               <ul className="mb-4">
                 {value.rules.map((rule) => (
                   <li key={`${rule.model}${rule.param}`} className="border-b border-rule py-2">
-                    {copy.learned(rule.model, rule.param, longDate(rule.learnedAt), new Set(mine.filter((event) => event.action === "read" && event.detail.includes(`\`${rule.param}\``)).map((event) => event.runId)).size)}
+                    <Inline text={copy.learned(rule.model, rule.param, longDate(rule.learnedAt), new Set(mine.filter((event) => event.action === "read" && event.detail.includes(`\`${rule.param}\``)).map((event) => event.runId)).size)} /> <Link href={`/runs/${rule.runId}`}>{runCopy.title(rule.runId)}</Link>
                     <span className="typed block text-faded">{rule.message}</span>
                   </li>
                 ))}
               </ul>
             )}
             <div className="grid gap-8 md:grid-cols-2">
-              <Moments title={copy.saved} events={mine.filter((event) => event.action === "write")} />
-              <Moments title={copy.used} events={mine.filter((event) => event.action === "read")} />
+              <Moments title={copy.saved} empty={copy.notSaved} events={mine.filter((event) => event.action === "write")} />
+              <Moments title={copy.used} empty={copy.notUsed} events={mine.filter((event) => event.action === "read")} />
             </div>
           </Section>
         );
