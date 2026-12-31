@@ -12,6 +12,7 @@ import { takeGoogleSlot } from "../providers/pace";
 import { askModel, type ProviderKeys } from "./ask";
 import { firstFailure, sameContent } from "./checks";
 import { judgeAll } from "./judge";
+import { rejectedBy, withoutRejected } from "./rejected";
 import { rerouteSeen } from "./reroute";
 import { decide, notRun } from "./verdict";
 
@@ -59,7 +60,7 @@ export async function callOnce(context: RunnerContext, model: string, replay: Re
   if (!key) throw new Error(`No ${pair.provider} key`);
   const tools = context.withoutSearch ? replay.tools.filter((tool) => tool.name !== searchTool) : replay.tools;
   const send = async (params: ReplayCase["params"]) => {
-    budget.check();
+    budget.check(budget.replayPayer);
     if (pair.provider === "google") await takeGoogleSlot();
     return trace.tool(
       "provider.call",
@@ -69,12 +70,12 @@ export async function callOnce(context: RunnerContext, model: string, replay: Re
         preview: (reply) => reply.error?.message ?? (reply.text || JSON.stringify(reply.toolCalls)),
         requestId: (reply) => reply.requestId,
         costUsd: (reply) => (reply.usage ? costOf(model, reply.usage) : null),
+        payer: budget.replayPayer,
         failed: (reply) => reply.error !== null,
       },
     );
   };
-  const known = (params: ReplayCase["params"]) =>
-    Object.fromEntries(Object.entries(params).filter(([name]) => !rejected.has(`${model}:${name}`)));
+  const known = (params: ReplayCase["params"]) => withoutRejected(model, params, rejected);
 
   let reply = await retryTimeout(() => send(known(replay.params)));
   if (reply.status === 429) {
@@ -90,9 +91,9 @@ export async function callOnce(context: RunnerContext, model: string, replay: Re
     reply = await send(known(replay.params));
     if (reply.status >= 500) throw new ProviderDownError(`${model} answered ${reply.status} twice, so this case says nothing about it.`);
   }
-  if (reply.usage) budget.add(costOf(model, reply.usage) ?? 0);
-  const param = reply.error?.param?.split(".")[0];
-  if (reply.status === 400 && param && param in replay.params) {
+  if (reply.usage) budget.add(costOf(model, reply.usage), budget.replayPayer);
+  const param = rejectedBy(reply, replay.params);
+  if (param) {
     const rule = { model, param, status: 400, message: reply.error?.message ?? "", learnedAt: reply.at, runId: trace.runId };
     rejected.set(`${model}:${param}`, rule);
     trace.record("RejectedParam", rule);

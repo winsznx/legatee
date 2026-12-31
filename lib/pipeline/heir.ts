@@ -75,7 +75,7 @@ export async function recordHeldOut(request: HeirRequest, key: string | undefine
       withinCap: () => budget.spent < budget.capUsd,
       save: (row) => saved.push(row),
       ask: async (input) => {
-        budget.check();
+        budget.check(budget.replayPayer);
         const reply = await trace.tool(
           "provider.call",
           { model: heir.oldModel, input },
@@ -90,10 +90,11 @@ export async function recordHeldOut(request: HeirRequest, key: string | undefine
             preview: ({ text, error }) => error?.message ?? text,
             requestId: ({ requestId }) => requestId,
             costUsd: ({ usage }) => (usage ? costOf(heir.oldModel, usage) : null),
+            payer: budget.replayPayer,
             failed: ({ error }) => error !== null,
           },
         );
-        if (reply.usage) budget.add(costOf(heir.oldModel, reply.usage) ?? 0);
+        if (reply.usage) budget.add(costOf(heir.oldModel, reply.usage), budget.replayPayer);
         return reply;
       },
     });

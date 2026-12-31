@@ -18,6 +18,8 @@ export class SpendCapError extends Error {
   }
 }
 
+export type Payer = "legatee" | "owner";
+
 export class Budget {
   private spentUsd: number;
   private constructor(
@@ -34,20 +36,24 @@ export class Budget {
   }
 
   static fixed(capUsd: number, spentUsd = 0): Budget {
-    return new Budget(capUsd, spentUsd, 0, true);
+    return new Budget(capUsd, spentUsd, 0, false);
   }
 
   get spent(): number {
     return this.spentUsd;
   }
 
-  check(): void {
-    if (this.spentUsd >= this.capUsd) throw new SpendCapError("run", this.capUsd, this.spentUsd);
-    if (!this.ownKey && this.todayUsd >= dailyCapUsd()) throw new SpendCapError("day", dailyCapUsd(), this.todayUsd);
+  get replayPayer(): Payer {
+    return this.ownKey ? "owner" : "legatee";
   }
 
-  add(usd: number): void {
+  check(payer: Payer = "legatee"): void {
+    if (this.spentUsd >= this.capUsd) throw new SpendCapError("run", this.capUsd, this.spentUsd);
+    if (payer === "legatee" && this.todayUsd >= dailyCapUsd()) throw new SpendCapError("day", dailyCapUsd(), this.todayUsd);
+  }
+
+  add(usd: number, payer: Payer = "legatee"): void {
     this.spentUsd += usd;
-    this.todayUsd += usd;
+    if (payer === "legatee") this.todayUsd += usd;
   }
 }

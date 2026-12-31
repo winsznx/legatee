@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { estimateUsd, priceOf } from "@/lib/guard/prices";
+import { costOf, estimateUsd, priceOf } from "@/lib/guard/prices";
 import { redact } from "@/lib/guard/redact";
 import { hashKey, sameHash, seal, unseal } from "@/lib/guard/seal";
 import { Budget, SpendCapError } from "@/lib/guard/spend";
@@ -26,7 +26,7 @@ test.each([
 test("keys, private keys and logins are redacted, and prose isn't", () => {
   const key = ["sk", "proj", "a1B2c3D4e5F6g7H8i9J0"].join("-");
   expect(redact(`key=${key} https://user:pass@host/x`)).toBe("key=[redacted] https://[redacted]@host/x");
-  expect(redact("-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----")).toBe("[redacted]");
+  expect(redact("-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----")).toBe("[redacted]\n\n");
   expect(redact("the sky is blue")).toBe("the sky is blue");
 });
 
@@ -66,6 +66,24 @@ test("a fine-tuned model is priced at its own rate", () => {
   expect(priceOf("gpt-4.1-mini-2025-04-14")?.input).toBe(0.4);
   expect(estimateUsd("gpt-4.1-mini", ["x".repeat(4_000_000)], [])).toBeCloseTo(0.4);
   expect(estimateUsd("no-such-model", ["x"], [])).toBeNull();
+});
+
+test("every provider counts toward the cap, and a model with no known price counts at the dearest one", () => {
+  const usage = { input: 1_000_000, cached: 0, output: 0 };
+  expect(["gpt-6-luna", "claude-sonnet-5-6", "gemini-3.5-flash-lite"].map((model) => costOf(model, usage))).toEqual([0.1, 2, 0.3]);
+  expect(costOf("claude-haiku-4-5-20251001", usage)).toBe(1);
+  expect(costOf("no-such-model", usage)).toBe(30);
+});
+
+test("calls on the owner's key count toward the run cap and never the daily one", async () => {
+  vi.stubEnv("LEGATEE_DAILY_CAP_USD", "3");
+  spentToday.mockResolvedValue(2.9);
+  const budget = await Budget.open({ capUsd: 10, ownKey: true });
+  budget.add(5, budget.replayPayer);
+  expect(() => budget.check()).not.toThrow();
+  budget.add(0.1);
+  expect(() => budget.check()).toThrow("Spend cap of $3.00");
+  expect(() => budget.check(budget.replayPayer)).not.toThrow();
 });
 
 test("a visitor is refused after the hourly limit", async () => {

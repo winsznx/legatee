@@ -1,4 +1,5 @@
 import { codeStep } from "@/lib/agents/router";
+import { costOf } from "@/lib/guard/prices";
 import { askModel, serverKeys } from "@/lib/replay/ask";
 import { probeParameters } from "@/lib/replay/probe";
 import { rerouteSeen } from "@/lib/replay/reroute";
@@ -52,6 +53,7 @@ async function reroutesStep(runId: string): Promise<void> {
         const reply = await trace.tool("provider.model", { model: modelId }, () => askModel(provider, modelId, question, key), {
           preview: ({ answeredBy, error }) => (answeredBy ? `Answered by ${answeredBy}` : (error?.message ?? "")),
           requestId: ({ requestId }) => requestId,
+          costUsd: ({ usage }) => (usage ? costOf(modelId, usage) : null),
           failed: ({ error }) => error !== null,
         });
         const seen = rerouteSeen(reply);

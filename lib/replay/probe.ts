@@ -1,8 +1,10 @@
 import type { Provider } from "../schemas/status";
 import type { RejectedParam, ReplayCase } from "../schemas/replay";
 import { learnRejectedParam, rejectedParamsFor } from "../store/queries";
+import { costOf } from "../guard/prices";
 import type { Trace } from "../trace/record";
 import { askModel } from "./ask";
+import { rejectedBy } from "./rejected";
 
 const probes: Record<string, unknown> = {
   temperature: 0.2,
@@ -31,9 +33,9 @@ export async function probeParameters(provider: Provider, model: string, key: st
       "provider.call",
       { model, probe: param, value },
       () => askModel(provider, model, { ...question, params: { [param]: value } }, key),
-      { preview: ({ text, error }) => error?.message ?? text, requestId: ({ requestId }) => requestId, failed: ({ error }) => error !== null },
+      { preview: ({ text, error }) => error?.message ?? text, requestId: ({ requestId }) => requestId, costUsd: ({ usage }) => (usage ? costOf(model, usage) : null), failed: ({ error }) => error !== null },
     );
-    if (reply.status !== 400 || !reply.error) continue;
+    if (!reply.error || rejectedBy(reply, { [param]: value }) !== param) continue;
     const rule = { model, param, status: 400, message: reply.error.message, learnedAt: reply.at, runId: trace.runId };
     await learnRejectedParam(rule);
     trace.record("RejectedParam", rule);

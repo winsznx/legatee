@@ -4,7 +4,7 @@ const urlLogin = /(https?:\/\/)[^\s/:@]+:[^\s/@]+@/g;
 const privateKey = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g;
 
 export const redact = (text: string) =>
-  text.replace(privateKey, "[redacted]").replace(keyShapes, "[redacted]").replace(urlLogin, "$1[redacted]@");
+  text.replace(privateKey, (block) => `[redacted]${"\n".repeat(block.split("\n").length - 1)}`).replace(keyShapes, "[redacted]").replace(urlLogin, "$1[redacted]@");
 
 export function redactDeep(value: unknown): unknown {
   if (typeof value === "string") return redact(value);
