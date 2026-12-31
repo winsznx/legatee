@@ -77,8 +77,11 @@ export const home = {
     openHeir: "Open the heir case",
     scan: "Scan a repo",
     noSignUp: "No sign-up.",
-    result: (matched: number, total: number) =>
-      `Heir matched the old model on ${matched} of ${total} held-out rows. ${plural(total - matched, "miss", "misses")}, all listed.`,
+    misses: (count: number) => `${plural(count, "miss", "misses")}, all listed`,
+    oldModel: "Old model:",
+    heir: "Heir:",
+    recorded: (date: string) => `recorded ${date}`,
+    trainedOn: "trained on Adaption",
   },
   testament: {
     label: "Before the date",
@@ -88,6 +91,9 @@ export const home = {
   heir: {
     label: "The successor",
     claim: "A model you own, trained on your rows.",
+    old: "Old",
+    new: "Heir",
+    all: "See every miss",
     line: (trainer: string) => `Trained on ${trainer}, served behind the same API shape, compared row by row.`,
   },
   inventory: {
@@ -97,6 +103,9 @@ export const home = {
   },
   reroute: {
     label: "No error, different model",
+    asked: "Asked for",
+    answered: "Answered by",
+    request: (id: string) => `request ${id}`,
     claim: "You asked for one model. Another one answered.",
     line: "Legatee reads the model field on the live response and tells you which model really answered.",
   },

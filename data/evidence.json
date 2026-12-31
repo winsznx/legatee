@@ -76,5 +76,11 @@
       "heldout_sha256": "c95ee7c9882114e8f09edaabbcc905523c23565170a9cc7a7f98382eab6ebb36",
       "leaked": 0
     }
+  },
+  "reroute": {
+    "asked": "gemini-3.5-flash",
+    "answeredBy": "gemini-3.6-flash",
+    "at": "2026-12-31T08:08:15.538Z",
+    "requestId": "Pg02a_jrB6SCkdUPkPvrmA0"
   }
 }
