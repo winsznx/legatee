@@ -94,6 +94,18 @@ test("a second 429 stops the run after one stated wait", async () => {
   expect((await guardrails()).map((event) => event.rule)).toEqual(["rate_limit"]);
 });
 
+test("an overloaded provider makes a case Not run, never Broken, and the other cases still run", async () => {
+  askModel.mockImplementation(async (_provider: string, _model: string, { id }: { id: string }) => (id === "case-01" ? rejected(503, "high demand") : reply("blue")));
+  vi.useFakeTimers();
+  const { trace, guardrails } = memoryTrace();
+  const running = replayAll(runner(trace), [replayCase(), replayCase({ id: "case-02" })], new Map(), false);
+  await vi.advanceTimersByTimeAsync(15_000);
+  const results = await running;
+  expect(results.map((result) => result.verdict)).toEqual(["not_run", "holds"]);
+  expect(results[0]?.note).toContain("answered 503 twice");
+  expect(await guardrails()).toHaveLength(1);
+});
+
 test("a spent cap stops the run and says what wasn't run", async () => {
   answers(reply("blue"), reply("blue"));
   const { trace, guardrails } = memoryTrace();

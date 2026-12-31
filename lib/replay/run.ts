@@ -35,7 +35,10 @@ export interface RunnerContext {
 const concurrency: Record<Provider, number> = { openai: 6, anthropic: 4, google: 2 };
 const longestWaitSeconds = 60;
 
+const overloadedWaitSeconds = 15;
+
 export class RateLimitedError extends Error {}
+class ProviderDownError extends Error {}
 
 const isTimeout = (error: unknown) => error instanceof Error && error.name === "TimeoutError";
 
@@ -81,6 +84,12 @@ export async function callOnce(context: RunnerContext, model: string, replay: Re
     reply = await send(known(replay.params));
     if (reply.status === 429) throw new RateLimitedError(`${providerNames[pair.provider]} is still limiting ${model}`);
   }
+  if (reply.status >= 500) {
+    trace.guardrail({ rule: "rate_limit", subject: model, reason: `${model} answered ${reply.status}. Waited ${overloadedWaitSeconds} s, once.` });
+    await pause(overloadedWaitSeconds);
+    reply = await send(known(replay.params));
+    if (reply.status >= 500) throw new ProviderDownError(`${model} answered ${reply.status} twice, so this case says nothing about it.`);
+  }
   if (reply.usage) budget.add(costOf(model, reply.usage) ?? 0);
   const param = reply.error?.param?.split(".")[0];
   if (reply.status === 400 && param && param in replay.params) {
@@ -112,6 +121,7 @@ export async function replayAll(
     kind: BaselineKind;
     old: ProviderReply | null;
     next: ProviderReply | null;
+    down?: string;
   }
 
   const stopFor = (error: unknown): string => {
@@ -136,6 +146,7 @@ export async function replayAll(
       const next = stopped ? null : await callOnce(context, pair.to, replay);
       return { replay, old, next, kind: saved ? "recorded" : old ? "paired" : "none" };
     } catch (error) {
+      if (error instanceof ProviderDownError) return { replay, old, next: null, kind: saved ? "recorded" : old ? "paired" : "none", down: error.message };
       stopped = stopFor(error);
       return { replay, old, next: null, kind: saved ? "recorded" : old ? "paired" : "none" };
     }
@@ -153,8 +164,8 @@ export async function replayAll(
   }
   const judged = new Set(unsettled.map(({ replay }) => replay.id));
 
-  const results = replies.map(({ replay, old, next, kind }) => {
-    if (!next) return notRun(replay, stopped ?? "", kind, old);
+  const results = replies.map(({ replay, old, next, kind, down }) => {
+    if (!next) return notRun(replay, down ?? stopped ?? "", kind, old);
     const given = opinions.get(replay.id) ?? [];
     if (judged.has(replay.id) && given.length < 2) return { ...notRun(replay, "The judge couldn't answer in both orders.", kind, old), next };
     const failure = failures.get(replay.id) ?? null;

@@ -208,7 +208,7 @@ If a Legatee pull request for the same change is already open, you get its numbe
 - Secret files, such as \`.env\` and private keys, are skipped by name. Strings shaped like keys are redacted before any text is stored or sent to a model.
 - Models that read a repo have no write tools. Code applies their edits and refuses any file outside the inventory.
 - Every model output is parsed against a schema. A bad one is retried once with the error, then the step is blocked.
-- A 429 is waited out once for the time the provider states. After a second one the run stops.
+- A 429 is waited out once for the time the provider states. After a second one the run stops. An overloaded provider gets one more try, and then the case reads Not run.
 - Spend is capped per run and per day, and checked before each call.
 - Repos over 200 MB and files over 1 MB are skipped and listed.
 
