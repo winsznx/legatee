@@ -81,6 +81,13 @@ test("a rejected parameter is learned and left out of the next call", async () =
   expect(second?.verdict).toBe("holds");
 });
 
+test("a value out of range isn't learned as a rejected parameter", async () => {
+  askModel.mockResolvedValue(rejected(400, "Invalid 'temperature': above the maximum value of 2.", "temperature"));
+  const context = runner(memoryTrace().trace);
+  await replayAll(context, [replayCase({ params: { temperature: 9 } })], new Map(), false);
+  expect(context.rejected.size).toBe(0);
+});
+
 test("a second 429 stops the run after one stated wait", async () => {
   askModel.mockResolvedValue({ ...rejected(429, "slow down"), retryAfterSeconds: 20 });
   const { trace, guardrails } = memoryTrace();

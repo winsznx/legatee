@@ -56,7 +56,7 @@ export const checks: Record<CheckName, Check> = {
       ? pass
       : fail(`${next.requested} answered ${next.status}: ${next.error?.message ?? "no body"}`),
 
-  format: ({ responseFormat, tools }, _, next) => {
+  format: ({ responseFormat }, _, next) => {
     if (responseFormat) {
       const parsed = parseJson(next.text);
       if (!isRecord(parsed)) return fail("The answer isn't a JSON object.");
@@ -66,7 +66,7 @@ export const checks: Record<CheckName, Check> = {
     }
     const broken = next.toolCalls.find((call) => !isRecord(parseJson(call.arguments)));
     if (broken) return fail(`The arguments of ${broken.name} don't parse.`);
-    return next.text.trim() || next.toolCalls.length || tools.length === 0 ? pass : fail("The answer is empty.");
+    return next.text.trim() || next.toolCalls.length ? pass : fail("The answer is empty.");
   },
 
   tool: (_, old, next) => {

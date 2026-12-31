@@ -40,6 +40,11 @@ test("a case runs the checks that fit its shape", () => {
   expect(checksFor({ responseFormat: null, tools: [] })).not.toContain("tool");
 });
 
+test("an empty answer always fails, and a tool call alone doesn't", () => {
+  expect(firstFailure(replayCase(), null, reply(" \n"))?.name).toBe("format");
+  expect(firstFailure(replayCase(), null, call("lookup", "{}"))).toBeNull();
+});
+
 test("without an old answer only the successor's own failures count", () => {
   const replay = replayCase();
   expect(firstFailure(replay, null, reply("anything at all"))).toBeNull();
