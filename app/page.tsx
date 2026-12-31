@@ -76,7 +76,8 @@ export default async function HomePage() {
       </section>
 
       <section className={`${screen} gap-8 border-t border-ink bg-sheet lg:gap-14`}>
-        <ol className="lg:order-2">
+        <Claim {...home.testament}>{heir?.standIn && <p className="mt-3"><Label kind="stand_in" /></p>}</Claim>
+        <ol>
           {heir?.testament.slice(0, 3).map((row) => (
             <li key={row.row} className="grid gap-x-8 border-b border-ink py-3 lg:grid-cols-[1fr_1fr_auto] lg:py-5">
               <span className="line-clamp-2 lg:text-xl">{row.input}</span>
@@ -85,7 +86,6 @@ export default async function HomePage() {
             </li>
           ))}
         </ol>
-        <Claim {...home.testament}>{heir?.standIn && <p className="mt-3"><Label kind="stand_in" /></p>}</Claim>
       </section>
 
       <section className={`${screen} border-t border-ink`}>
