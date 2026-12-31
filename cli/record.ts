@@ -34,16 +34,24 @@ export async function record(args: string[]): Promise<Exit> {
   const rows = parseJsonl(readFileSync(input, "utf8"), HeldOutRow);
   const saved = existsSync(out) ? parseJsonl(readFileSync(out, "utf8"), TestamentRow) : [];
   const system = values.system ? [{ role: "system", content: readFileSync(values.system, "utf8") }] : [];
-  let spent = saved.reduce((sum, row) => sum + (costOf(model, row.usage) ?? 0), 0);
+  let spent = saved.reduce((sum, row) => sum + costOf(model, row.usage), 0);
   let count = saved.length;
+  let params: { temperature?: number } = { temperature: 0 };
+  const ask = async (text: string) => {
+    const send = () => chat({ model, key, messages: [...system, { role: "user", content: text }], params });
+    const reply = await send();
+    if (reply.status !== 400 || reply.error?.param !== "temperature") return reply;
+    params = {};
+    return send();
+  };
 
   const end = await recordTestament({
     rows,
     recorded: new Set(saved.map((row) => row.row)),
-    ask: (text) => chat({ model, key, messages: [...system, { role: "user", content: text }], params: { temperature: 0 } }),
+    ask,
     save: (row) => {
       appendFileSync(out, `${JSON.stringify(row)}\n`);
-      spent += costOf(model, row.usage) ?? 0;
+      spent += costOf(model, row.usage);
       count += 1;
     },
     withinCap: () => spent < cap,

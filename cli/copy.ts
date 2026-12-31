@@ -57,5 +57,6 @@ export const compare = {
   misses: (count: number) => `${plural(count, "miss", "misses")}.`,
   miss: ({ row, input, old, heir }: ParityRow) => `Row ${row}: ${JSON.stringify(input)}\n  old:  ${old}\n  heir: ${heir}`,
   refused: (row: number, status: number, message: string) => `The heir refused row ${row}: ${status}. ${message}`,
+  timedOut: (row: number) => `The heir didn't answer row ${row} in time, twice.`,
   unreachable: (url: string) => `Couldn't reach ${url}.`,
 } as const;

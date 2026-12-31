@@ -29,11 +29,20 @@ export async function compare(args: string[]): Promise<Exit> {
   const { model } = values;
   const key = process.env.LEGATEE_HEIR_KEY ?? "";
 
-  async function ask(row: TestamentRow): Promise<ProviderReply> {
-    const reply = await chat({ provider: "heir", baseUrl, model, key, messages: [...system, { role: "user", content: row.input }], params: { temperature: 0 } });
+  async function ask(row: TestamentRow, again = true): Promise<ProviderReply> {
+    const reply = await send(row).catch((error: unknown) => {
+      if (error instanceof Error && error.name === "TimeoutError") return null;
+      throw error;
+    });
+    if (!reply) {
+      if (again) return ask(row, false);
+      throw new HeirRefusedError(copy.timedOut(row.row));
+    }
     if (reply.error) throw new HeirRefusedError(copy.refused(row.row, reply.status, reply.error.message));
     return reply;
   }
+  const send = (row: TestamentRow) =>
+    chat({ provider: "heir", baseUrl, model, key, messages: [...system, { role: "user", content: row.input }], params: { temperature: 0 } });
 
   try {
     const ordered = testament.toSorted((a, b) => a.row - b.row);
