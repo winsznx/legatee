@@ -41,7 +41,9 @@ export default async function HomePage() {
       <section className="foolscap gutter flex min-h-[calc(100svh-3.5rem)] flex-col justify-center gap-7 py-7 lg:gap-12">
         <div>
           <p className="mb-3 text-oxblood italic">{home.hero.label}</p>
-          <h1 className="max-w-[17ch] text-[clamp(2.3rem,1.35rem+4.5vw,5.4rem)] leading-[1.02]">{home.hero.claim}</h1>
+          <h1 className="max-w-[17ch] text-[clamp(2.3rem,1.35rem+4.5vw,5.4rem)] leading-[1.02]">
+            {home.hero.claim.split(/(fine-tune)/).map((part, index) => (index === 1 ? <span key={part} className="whitespace-nowrap">{part}</span> : part))}
+          </h1>
           <p className="mt-4 max-w-2xl text-[1.05rem] lg:text-xl">{home.hero.line}</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link href="/heir/banking77" className="press">
