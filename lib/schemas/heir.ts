@@ -58,3 +58,62 @@ export const TrainerRun = z.object({
   error: z.string().nullable(),
 });
 export type TrainerRun = z.infer<typeof TrainerRun>;
+
+export const ParityRow = z.object({
+  row: z.number().int().positive(),
+  input: z.string(),
+  old: z.string(),
+  heir: z.string(),
+  label: z.string().optional(),
+  matched: z.boolean(),
+  failedCheck: z.string().nullable(),
+  latencyMs: z.number().int().nonnegative(),
+  answeredAt: z.iso.datetime(),
+});
+export type ParityRow = z.infer<typeof ParityRow>;
+
+export const ShadowPair = z.object({
+  requestId: z.string(),
+  input: z.string(),
+  old: z.string(),
+  heir: z.string(),
+  matched: z.boolean(),
+  at: z.iso.datetime(),
+});
+export type ShadowPair = z.infer<typeof ShadowPair>;
+
+export const ServingNumbers = z.object({
+  measuredAt: z.iso.datetime(),
+  rows: z.number().int(),
+  p50Ms: z.number(),
+  p95Ms: z.number(),
+  tokensPerSecond: z.number().nullable(),
+  memoryMb: z.number().nullable(),
+  threads: z.number().int().nullable(),
+});
+export type ServingNumbers = z.infer<typeof ServingNumbers>;
+
+export const HeirRecord = z.object({
+  slug: z.string(),
+  name: z.string(),
+  standIn: z.boolean(),
+  oldModel: z.string(),
+  shutdown: z.iso.date(),
+  fineTuningClosed: z.iso.date(),
+  runId: z.string().nullable(),
+  state: z.enum(["recording", "training", "loading", "comparing", "ready", "failed"]),
+  error: z.string().nullable(),
+  heldOutSha256: z.string(),
+  testament: z.array(TestamentRow),
+  training: TrainingFileReport.nullable(),
+  trainer: TrainerRun.nullable(),
+  timeline: z.array(z.object({ at: z.string(), status: TrainerStatus, iterations: z.number().int() })),
+  credits: z.number().nullable(),
+  parity: z.array(ParityRow),
+  serving: ServingNumbers.nullable(),
+  heirPrefix: z.string(),
+  samples: z.array(z.string()),
+  adapter: z.string().nullable(),
+  pull: z.object({ url: z.url(), number: z.number().int(), repo: z.string(), files: z.array(z.string()) }).nullable(),
+});
+export type HeirRecord = z.infer<typeof HeirRecord>;
